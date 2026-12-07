@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { createCustomerInputSchema, customerListQuerySchema } from "./customers";
+import { problemDetailsSchema } from "./problem";
+import { createWorkOrderInputSchema, workOrderListQuerySchema } from "./work-orders";
+
+describe("query schemas", () => {
+  it("applies paging and sort defaults", () => {
+    expect(workOrderListQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20, sort: "-createdAt" });
+  });
+
+  it("coerces query-string numbers and rejects pageSize over 100", () => {
+    expect(customerListQuerySchema.parse({ page: "2" }).page).toBe(2);
+    expect(customerListQuerySchema.safeParse({ pageSize: "101" }).success).toBe(false);
+  });
+
+  it('parses includeArchived="false" as false', () => {
+    expect(customerListQuerySchema.parse({ includeArchived: "false" }).includeArchived).toBe(false);
+    expect(customerListQuerySchema.parse({ includeArchived: "true" }).includeArchived).toBe(true);
+  });
+
+  it("rejects an unknown status", () => {
+    expect(workOrderListQuerySchema.safeParse({ status: "DONE" }).success).toBe(false);
+  });
+});
+
+describe("input schemas", () => {
+  it("trims names and rejects blank ones", () => {
+    expect(createCustomerInputSchema.parse({ name: "  Nordic Bakery " }).name).toBe("Nordic Bakery");
+    expect(createCustomerInputSchema.safeParse({ name: "   " }).success).toBe(false);
+  });
+
+  it("rejects an invalid contact email", () => {
+    expect(createCustomerInputSchema.safeParse({ name: "A", contactEmail: "nope" }).success).toBe(false);
+  });
+
+  it("defaults work order priority and description", () => {
+    const input = createWorkOrderInputSchema.parse({ customerId: "c1", title: "Pump leaking" });
+    expect(input).toMatchObject({ priority: "NORMAL", description: "" });
+  });
+});
+
+describe("problem details", () => {
+  it("accepts a validation problem with field errors", () => {
+    const problem = {
+      type: "https://fieldops.dev/errors/validation-failed",
+      title: "Validation failed",
+      status: 400,
+      code: "VALIDATION_FAILED",
+      errors: [{ path: "title", message: "Title is required" }],
+    };
+    expect(problemDetailsSchema.parse(problem)).toEqual(problem);
+  });
+});
