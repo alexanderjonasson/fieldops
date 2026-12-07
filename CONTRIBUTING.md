@@ -22,7 +22,7 @@ No backend running? `npm run dev:web:mock` serves the API from MSW handlers.
 1. **Pick an issue** from the current milestone that is assigned to you, and move it to _In progress_ on the project board. Every task has an ID (`FO-xxx`), acceptance criteria and dependencies. Don't start a task until the tasks it depends on are merged.
 2. **Branch from an up-to-date `main`:** `<type>/FO-xxx-short-slug`, where type is one of `feat`, `fix`, `docs`, `chore`, `refactor` or `test`.
 3. **Commit in small steps.** Write commit messages in Conventional Commits style. Only the PR title has to be exact, because the PR is squash-merged.
-4. **Before pushing,** run `npm run format`, `npm run lint`, `npm run typecheck` and `npm test`.
+4. **Before pushing,** run `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and, with the database up, `npm run test:integration`. If your Postgres volume is older than the `fieldops_test` database, create it once with `docker compose exec db createdb -U fieldops fieldops_test`.
 5. **Open a PR:**
    - Title: `<type>(<scope>): <summary> (FO-xxx)`, where scope is optional (`api`, `web`, `shared`, `db`, `ci`).
    - Fill in the template and write `Closes #<issue>`.

@@ -30,10 +30,13 @@ npm run dev:web:mock        # web with MSW, no API needed
 npm run format              # Prettier, run before committing
 npm run lint                # ESLint with type information
 npm run typecheck
-npm test
+npm test                    # unit tests, no database
+npm run test:integration    # API against the fieldops_test database (needs db:up)
 ```
 
-Before you say a change is done, run `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm test`. CI runs the same steps and blocks merging if one fails.
+Before you say a change is done, run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:integration`. CI runs the same steps (with a Postgres service) and blocks merging if one fails.
+
+API tests that need the database are named `*.int.test.ts` and use the helpers in `apps/api/src/test/integration.ts`: `resetDatabase()` in `beforeEach`, `signUpOwner()` for a new organization, `signInAs(role, organizationId)` for other roles. Each returns a supertest agent that keeps the session cookie.
 
 ## Rules
 
