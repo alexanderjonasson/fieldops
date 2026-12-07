@@ -21,3 +21,5 @@ npm run dev:api            # API on http://localhost:3000
 ```
 
 Other database scripts: `npm run db:down` stops the container (data is kept in the `pgdata` volume), and `npm run db:studio -w @fieldops/api` opens Prisma Studio. The schema lives in `apps/api/prisma/schema.prisma`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how we work, [PROJECT_STATUS.md](PROJECT_STATUS.md) for where the project stands and [docs/adr](docs/adr/README.md) for architecture decisions.
