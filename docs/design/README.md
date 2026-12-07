@@ -15,6 +15,5 @@ Lo-fi wireframes: layout, content and states only. Visual design comes from the 
 
 ## Open questions for refinement
 
-- Do work orders need a priority or a planned date? Neither is in the agreed data model, so they are left out.
-- Does the customer record have a site address? "My orders" shows one, but it is not in the data model yet.
+- The data model has `priority` and `scheduledFor` on work orders and `address` on customers, but the wireframes do not show priority or planned date yet. Add them to the list and detail before FO-018 and FO-033.
 - Should the list show "assigned to me" as the default filter for dispatchers who also do field work?
