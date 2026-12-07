@@ -1,6 +1,6 @@
 # ADR-003: Layered Express 5 API
 
-- **Status:** Accepted
+- **Status:** Accepted. Folder name superseded by [ADR-011](011-api-modules-folder.md)
 - **Date:** 2026-12-07
 - **Deciders:** Alexander, Basse
 

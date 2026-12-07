@@ -19,7 +19,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 - **Monorepo:** npm workspaces `apps/api`, `apps/web` and `packages/shared`, with strict TypeScript, ESLint (typed) and Prettier (FO-002).
 - **CI:** format, lint, typecheck and tests, plus a PR title check, on every PR (FO-004).
 - **Database:** Postgres in Docker Compose, Prisma 7, auth/org base schema (FO-003).
-- **ADRs:** ADR 001–010 written (FO-005a, FO-005b).
+- **ADRs:** ADR 001–011 written (FO-005a, FO-005b).
 - **Wireframes:** order list, order detail, technician "My orders" (FO-006a).
 - **Auth:** Better Auth wired in with a session cookie (FO-007 API side). Roles, sign-up with organization, `req.actor` and `GET /api/v1/me` (FO-011).
 - **Contract:** schemas for me, customers, work orders and problem details (FO-010).
@@ -51,5 +51,4 @@ Marked in code with `// shortcut:`. Run `grep -rn "shortcut:" apps packages` for
 
 ## Open questions
 
-- **API folder layout:** ADR-003 says `src/features/<feature>/`, but the code uses `src/modules/<feature>/`. Pick one, and either move the code or supersede ADR-003.
 - **TypeScript 7:** pinned to 6.0 until typescript-eslint supports 7 (see ADR-002).
