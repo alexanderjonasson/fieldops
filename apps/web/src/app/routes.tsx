@@ -1,11 +1,18 @@
+import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
+import { CreateWorkOrderPage } from "@/features/work-orders/create-work-order-page";
+import { WorkOrderListPage } from "@/features/work-orders/work-order-list-page";
 import { PlaceholderPage } from "@/shared/ui/page";
-import { navItems } from "./navigation";
+import { navItems, staff } from "./navigation";
 import { NotFound, RequireRole, Root, StartRedirect } from "./root";
 
-// Which task builds each page. Replace the placeholder when that task lands.
+// Pages that are built. Every other nav entry shows a placeholder.
+const pages: Record<string, ReactNode> = {
+  "/orders": <WorkOrderListPage />,
+};
+
+// Which task builds each remaining page. Move it to `pages` when that task lands.
 const pageTask: Record<string, string> = {
-  "/orders": "FO-018",
   "/my-orders": "FO-043",
   "/customers": "FO-016",
   "/machines": "FO-035",
@@ -24,10 +31,26 @@ export const routes: RouteObject[] = [
         path: to,
         element: (
           <RequireRole roles={roles}>
-            <PlaceholderPage title={label} task={pageTask[to] ?? "a later task"} />
+            {pages[to] ?? <PlaceholderPage title={label} task={pageTask[to] ?? "a later task"} />}
           </RequireRole>
         ),
       })),
+      {
+        path: "/orders/new",
+        element: (
+          <RequireRole roles={staff}>
+            <CreateWorkOrderPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "/orders/:id",
+        element: (
+          <RequireRole roles={staff}>
+            <PlaceholderPage title="Work order" task="FO-033" />
+          </RequireRole>
+        ),
+      },
       { path: "*", element: <NotFound /> },
     ],
   },
