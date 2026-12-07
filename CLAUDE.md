@@ -11,7 +11,8 @@ FieldOps: service-order management for small service companies. Dispatchers crea
 npm workspaces monorepo (ADR-002):
 
 - `apps/api` (`@fieldops/api`): Express 5 API (ADR-003). Feature code in `src/modules/<feature>/`, shared middleware in `src/middleware/`, helpers in `src/lib/`. Prisma schema and migrations in `prisma/`, generated client in `src/generated/` (git-ignored, never edit).
-- `apps/web` (`@fieldops/web`): Vite + React SPA (ADR-001) with TanStack Query. API access goes through `src/shared/api/api-client.ts`. MSW handlers live in `src/mocks/` (ADR-009).
+- `apps/web` (`@fieldops/web`): Vite + React SPA (ADR-001) with React Router, TanStack Query, Tailwind CSS 4 and shadcn/ui. Routes, layouts and role-based navigation in `src/app/`, feature code in `src/features/<feature>/`, shared UI in `src/shared/ui/`, generated shadcn components in `src/components/ui/`. API access goes through `src/shared/api/api-client.ts`. MSW handlers live in `src/mocks/` (ADR-009). Import with the `@/` alias (`@/shared/ui/page`).
+- Add shadcn components from `apps/web` with `npx shadcn add <name>`. The CLI writes `import { cn } from "cn"` and adds a `cn` dependency: change the import to `@/lib/utils`, remove the dependency (`npm uninstall cn -w @fieldops/web`) and run `npm run format`.
 - `packages/shared` (`@fieldops/shared`): Zod schemas and types for the API contract (ADR-004), imported as TypeScript source by both apps.
 
 ## Commands

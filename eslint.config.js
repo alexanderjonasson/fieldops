@@ -56,6 +56,13 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
 
+  // shadcn/ui components are generated and export their variant helpers (buttonVariants) next to the
+  // component. That only costs a full reload instead of fast refresh when editing them.
+  {
+    files: ["apps/web/src/components/ui/**/*.tsx"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
+
   // Must stay last: turns off rules that conflict with Prettier.
   prettier,
 );
