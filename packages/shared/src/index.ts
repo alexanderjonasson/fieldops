@@ -10,3 +10,4 @@ export * from "./schemas/auth";
 export * from "./schemas/me";
 export * from "./schemas/customers";
 export * from "./schemas/work-orders";
+export * from "./work-order-status";
