@@ -6,6 +6,7 @@ export type HealthResponse = {
 
 export * from "./schemas/common";
 export * from "./schemas/problem";
+export * from "./schemas/auth";
 export * from "./schemas/me";
 export * from "./schemas/customers";
 export * from "./schemas/work-orders";
