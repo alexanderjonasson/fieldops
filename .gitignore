@@ -162,3 +162,6 @@ vite.config.ts.timestamp-*
 # Test output
 playwright-report/
 test-results/
+
+# Prisma generated client
+apps/api/src/generated/
