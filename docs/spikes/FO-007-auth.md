@@ -13,17 +13,17 @@
 
 ## Verified locally (curl, `Origin: http://localhost:5173` to emulate the proxy)
 
-| Check | Result |
-|---|---|
-| `GET /api/auth/ok` | 200 |
-| `GET /api/me` without cookie | 401 |
-| Sign-up with email and password | 200, user created |
-| Sign-in | 200, `Set-Cookie: better-auth.session_token=…; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax` |
-| `GET /api/me` with cookie | 200, user and session |
-| Wrong password | 401 |
-| Sign-in with `Origin: https://evil.example` | 403 `INVALID_ORIGIN` |
-| Sign-out, then `GET /api/me` | 401 |
-| Create organization | 200, creator becomes `owner` member, session gets `activeOrganizationId` |
+| Check                                       | Result                                                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /api/auth/ok`                          | 200                                                                                            |
+| `GET /api/me` without cookie                | 401                                                                                            |
+| Sign-up with email and password             | 200, user created                                                                              |
+| Sign-in                                     | 200, `Set-Cookie: better-auth.session_token=…; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax` |
+| `GET /api/me` with cookie                   | 200, user and session                                                                          |
+| Wrong password                              | 401                                                                                            |
+| Sign-in with `Origin: https://evil.example` | 403 `INVALID_ORIGIN`                                                                           |
+| Sign-out, then `GET /api/me`                | 401                                                                                            |
+| Create organization                         | 200, creator becomes `owner` member, session gets `activeOrganizationId`                       |
 
 ## Not verified yet
 

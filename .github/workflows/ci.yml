@@ -25,8 +25,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # --if-present: the root lint script arrives with ESLint in FO-002 part B
-      - run: npm run lint --if-present
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
 

@@ -22,7 +22,13 @@ body:
     id: epic
     attributes:
       label: Epic
-      options: [E1 Accounts and organizations, E2 Customers and machines, E3 Work orders, E4 Customer portal, E5 Demo, operations and quality, Stretch]
+      options:
+        - E1 Accounts and organizations
+        - E2 Customers and machines
+        - E3 Work orders
+        - E4 Customer portal
+        - "E5 Demo, operations and quality"
+        - Stretch
     validations:
       required: true
   - type: input
