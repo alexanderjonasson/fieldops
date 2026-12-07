@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740"><style>text{font-family:Segoe UI,Arial,sans-serif;fill:#222}.s{font-size:12px}.m{font-size:14px}.l{font-size:18px;font-weight:600}.n{fill:#777;font-size:11px;font-style:italic}.box{fill:#fff;stroke:#999}.fill{fill:#eee;stroke:#999}.btn{fill:#333}.bt{fill:#fff;font-size:13px}.note{fill:#fff8d6;stroke:#d4b300}</style>
+<rect width="960" height="740" fill="#f7f7f7"/>
+<rect x="0" y="0" width="180" height="740" class="fill"/><text x="20" y="34" class="l">FieldOps</text>
+<text x="20" y="80" class="m">Work orders</text><text x="20" y="114" class="m">Customers</text><text x="20" y="144" class="m">Machines</text>
+<text x="210" y="34" class="s">← Work orders</text>
+<text x="210" y="66" class="l">WO-1002 · Display error E12</text>
+<rect x="500" y="50" width="104" height="22" rx="11" fill="none" stroke="#333"/><text x="510" y="66" class="s">IN PROGRESS</text>
+<text x="210" y="92" class="s">Created Dec 5 by Maria (dispatcher)</text>
+<rect x="640" y="48" width="140" height="32" rx="4" class="btn"/><text x="652" y="69" class="bt">Mark completed</text>
+<rect x="790" y="48" width="146" height="32" rx="4" class="box"/><text x="800" y="69" class="m">Waiting for parts</text>
+<rect x="210" y="112" width="460" height="150" class="box"/>
+<text x="226" y="136" class="m">Details</text>
+<text x="226" y="162" class="s">Customer: Nordic Bakery (link)</text><text x="226" y="184" class="s">Machine: Mixer · serial MX-2231 (link)</text>
+<text x="226" y="206" class="s">Description: Display shows E12 after start. Customer says it began on Monday.</text>
+<text x="226" y="244" class="s">Assignee: Ali K.</text><rect x="560" y="228" width="96" height="24" class="box"/><text x="572" y="245" class="s">Reassign</text>
+<rect x="210" y="276" width="460" height="170" class="box"/>
+<text x="226" y="300" class="m">Checklist  2 / 4</text>
+<text x="226" y="328" class="s">☑ Read error log</text><text x="226" y="352" class="s">☑ Check power supply</text><text x="226" y="376" class="s">☐ Replace control board</text><text x="226" y="400" class="s">☐ Test run 10 min</text>
+<text x="226" y="430" class="n">All items must be done before "Mark completed" works (FO-041).</text>
+<rect x="210" y="460" width="460" height="130" class="box"/>
+<text x="226" y="484" class="m">Time  1 h 30 min</text><rect x="572" y="468" width="84" height="24" class="box"/><text x="584" y="485" class="s">+ Add time</text>
+<text x="226" y="512" class="s">Dec 5 · Ali K. · 1 h · Troubleshooting</text><text x="226" y="536" class="s">Dec 6 · Ali K. · 30 min · Ordered part</text>
+<text x="226" y="570" class="n">Never shown to customer users (FO-042, FO-045).</text>
+<rect x="690" y="112" width="246" height="478" class="box"/>
+<text x="706" y="136" class="m">Timeline</text>
+<text x="706" y="166" class="s">Dec 6 10:12 · Ali K.</text><text x="706" y="184" class="s">Logged 30 min</text>
+<text x="706" y="214" class="s">Dec 5 13:40 · Ali K.</text><text x="706" y="232" class="s">ASSIGNED → IN PROGRESS</text>
+<text x="706" y="262" class="s">Dec 5 09:02 · Maria</text><text x="706" y="280" class="s">Assigned to Ali K.</text>
+<text x="706" y="310" class="s">Dec 5 08:55 · Maria</text><text x="706" y="328" class="s">Created work order</text>
+<text x="706" y="360" class="n">Newest first. Actor and time on</text><text x="706" y="376" class="n">every event (FO-033).</text>
+<rect x="210" y="606" width="726" height="120" class="note"/>
+<text x="224" y="628" class="m">Notes</text>
+<text x="224" y="650" class="s">• Only transitions allowed for this status AND role are shown as buttons, from the shared status machine (FO-031, FO-033).</text>
+<text x="224" y="670" class="s">• Cancel lives in a "⋯" menu with a confirm dialog (only from NEW or ASSIGNED).</text>
+<text x="224" y="690" class="s">• Saving a stale version opens a conflict dialog with "Reload" (FO-044).</text>
+<text x="224" y="710" class="s">• Under 768 px: one column, order = header, actions, details, checklist, time, timeline.</text>
+</svg>
