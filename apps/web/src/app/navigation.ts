@@ -4,7 +4,7 @@ import { Building2, ClipboardList, Cog, UserRound, Users } from "lucide-react";
 
 export type NavItem = { to: string; label: string; icon: LucideIcon; roles: readonly Role[] };
 
-const staff = ["owner", "admin", "dispatcher"] as const;
+export const staff = ["owner", "admin", "dispatcher"] as const;
 const admins = ["owner", "admin"] as const;
 
 /**
