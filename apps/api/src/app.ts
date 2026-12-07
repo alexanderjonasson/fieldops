@@ -2,9 +2,14 @@ import express from "express";
 import { toNodeHandler } from "better-auth/node";
 import type { HealthResponse } from "@fieldops/shared";
 import { auth } from "./auth";
+import { errorHandler, notFoundHandler } from "./middleware/error-handler";
+import { requestLogger } from "./middleware/request-logger";
 import { authRouter } from "./modules/auth/routes";
 
 export const app = express();
+
+// First, so every request (Better Auth's too) gets a request ID and a log line.
+app.use(requestLogger);
 
 // Must be mounted before express.json(): Better Auth reads the raw body itself.
 app.all("/api/auth/{*any}", toNodeHandler(auth));
@@ -17,3 +22,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/v1", authRouter);
+
+// Last: unknown API paths, then every error becomes problem+json (ADR-008).
+app.use("/api", notFoundHandler);
+app.use(errorHandler);

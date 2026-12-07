@@ -5,7 +5,8 @@ import { fromNodeHeaders } from "better-auth/node";
 import { signUpInputSchema, type MeResponse } from "@fieldops/shared";
 import { auth } from "../../auth";
 import { prisma } from "../../db/client";
-import { sendProblem } from "../../lib/problem";
+import { validationFailed } from "../../lib/errors";
+import { validate } from "../../lib/validate";
 import { authenticate, getActor } from "../../middleware/authenticate";
 import { requireTrustedOrigin } from "../../middleware/require-trusted-origin";
 
@@ -20,16 +21,7 @@ const toSlug = (name: string) =>
     .slice(0, 40)}-${randomBytes(3).toString("hex")}`;
 
 authRouter.post("/sign-up", requireTrustedOrigin, async (req, res) => {
-  const parsed = signUpInputSchema.safeParse(req.body);
-  if (!parsed.success) {
-    const errors = parsed.error.issues.map((issue) => ({
-      path: issue.path.join("."),
-      message: issue.message,
-    }));
-    sendProblem(res, 400, "VALIDATION_FAILED", "Validation failed", errors);
-    return;
-  }
-  const { name, email, password, organizationName } = parsed.data;
+  const { name, email, password, organizationName } = validate(signUpInputSchema, req.body);
   const headers = fromNodeHeaders(req.headers);
 
   try {
@@ -48,10 +40,7 @@ authRouter.post("/sign-up", requireTrustedOrigin, async (req, res) => {
     res.status(201).json({ userId: user.id });
   } catch (error) {
     if (error instanceof APIError && error.body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
-      sendProblem(res, 400, "VALIDATION_FAILED", "Validation failed", [
-        { path: "email", message: "Email is already in use" },
-      ]);
-      return;
+      throw validationFailed([{ path: "email", message: "Email is already in use" }]);
     }
     throw error;
   }

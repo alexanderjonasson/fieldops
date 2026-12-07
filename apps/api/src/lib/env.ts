@@ -10,6 +10,8 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url(),
   /** Origin of the web app, trusted for auth requests. */
   WEB_ORIGIN: z.url(),
+  /** Pino log level. Default: info, or silent under tests. */
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
