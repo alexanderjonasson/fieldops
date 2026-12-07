@@ -25,5 +25,5 @@
 <text x="414" y="212" class="s">• Buttons are at least 44 px high for touch.</text>
 <text x="414" y="234" class="s">• Empty: "No active orders. Nice work."</text>
 <text x="414" y="256" class="s">• Card tap opens the same order detail page</text><text x="424" y="274" class="s">in its one-column mobile layout.</text>
-<text x="414" y="304" class="n">Open: is the address on the customer record?</text>
+<text x="414" y="304" class="n">Address comes from the customer record.</text>
 </svg>
