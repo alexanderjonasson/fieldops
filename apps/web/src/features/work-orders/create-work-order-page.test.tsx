@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -22,7 +22,7 @@ describe("create work order", () => {
     expect(screen.getByText("This field is required")).toBeDefined();
     expect(screen.getByText("Title is required")).toBeDefined();
     expect(select.getAttribute("aria-invalid")).toBe("true");
-    expect(document.activeElement).toBe(select);
+    await waitFor(() => expect(document.activeElement).toBe(select));
   });
 
   it("creates the order and returns to the list", async () => {

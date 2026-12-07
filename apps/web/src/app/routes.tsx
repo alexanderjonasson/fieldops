@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
+import { AuthLayout } from "@/features/auth/auth-layout";
+import { SignInPage } from "@/features/auth/sign-in-page";
+import { SignUpPage } from "@/features/auth/sign-up-page";
 import { CreateWorkOrderPage } from "@/features/work-orders/create-work-order-page";
 import { WorkOrderListPage } from "@/features/work-orders/work-order-list-page";
 import { PlaceholderPage } from "@/shared/ui/page";
@@ -22,6 +25,14 @@ const pageTask: Record<string, string> = {
 };
 
 export const routes: RouteObject[] = [
+  // Public: every other page needs a session.
+  {
+    element: <AuthLayout />,
+    children: [
+      { path: "/sign-in", element: <SignInPage /> },
+      { path: "/sign-up", element: <SignUpPage /> },
+    ],
+  },
   {
     path: "/",
     element: <Root />,

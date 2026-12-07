@@ -10,16 +10,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { signOut } from "@/features/auth/auth-api";
 import { roleLabel } from "../navigation";
 
 export function UserMenu({ me }: { me: MeResponse }) {
   const queryClient = useQueryClient();
 
-  const signOut = async () => {
-    // Better Auth's own endpoint clears the session cookie. Then drop all cached data.
-    await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" });
+  const onSignOut = async () => {
+    await signOut();
+    // Drop the old session's cached data, then a full page load starts clean.
     queryClient.clear();
-    window.location.assign("/");
+    window.location.assign("/sign-in");
   };
 
   return (
@@ -39,7 +40,7 @@ export function UserMenu({ me }: { me: MeResponse }) {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut()}>
+        <DropdownMenuItem onSelect={() => void onSignOut()}>
           <LogOut aria-hidden="true" />
           Sign out
         </DropdownMenuItem>

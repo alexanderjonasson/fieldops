@@ -1,18 +1,19 @@
 import type { CreateWorkOrderInput } from "@fieldops/shared";
 import { createWorkOrderInputSchema, workOrderPrioritySchema } from "@fieldops/shared";
 import type { FormEvent, ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import type { FieldErrors } from "@/features/auth/field-errors";
+import { focusFirstError, toFieldErrors } from "@/features/auth/field-errors";
+import { FormAlert } from "@/features/auth/form-alert";
 import { ApiError } from "@/shared/api/api-error";
+import { FormField } from "@/shared/ui/form-field";
 import { PageHeader } from "@/shared/ui/page";
 import { useCreateWorkOrder, useCustomerOptions } from "./api";
-
-type FieldErrors = Partial<Record<keyof CreateWorkOrderInput, string>>;
 
 const priorityLabel = { LOW: "Low", NORMAL: "Normal", HIGH: "High", URGENT: "Urgent" } as const;
 
@@ -34,40 +35,30 @@ const readForm = (form: HTMLFormElement): Record<string, unknown> => {
   };
 };
 
-const toFieldErrors = (issues: { path: PropertyKey[] | string; message: string }[]) => {
-  const errors: Record<string, string> = {};
-  for (const { path, message } of issues) {
-    const field = String(Array.isArray(path) ? path[0] : path);
-    errors[field] ??= message;
-  }
-  return errors as FieldErrors;
-};
-
 /** /orders/new: create a work order. Validates with the shared contract schema before sending. */
 export function CreateWorkOrderPage() {
   const navigate = useNavigate();
   const customers = useCustomerOptions();
   const createOrder = useCreateWorkOrder();
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [errors, setErrors] = useState<FieldErrors<CreateWorkOrderInput>>({});
   const [formError, setFormError] = useState<string>();
 
-  const showErrors = (form: HTMLFormElement, next: FieldErrors) => {
+  const showErrors = (next: FieldErrors<CreateWorkOrderInput>) => {
     setErrors(next);
-    const firstField = Object.keys(next)[0];
-    const element = firstField ? form.elements.namedItem(firstField) : null;
-    if (element instanceof HTMLElement) element.focus();
+    // After React has rendered aria-invalid on the fields.
+    requestAnimationFrame(() => focusFirstError(formRef.current));
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
     setFormError(undefined);
 
-    const parsed = createWorkOrderInputSchema.safeParse(readForm(form), {
+    const parsed = createWorkOrderInputSchema.safeParse(readForm(event.currentTarget), {
       error: (issue) => (issue.input === undefined ? "This field is required" : undefined),
     });
     if (!parsed.success) {
-      showErrors(form, toFieldErrors(parsed.error.issues));
+      showErrors(toFieldErrors(parsed.error.issues));
       return;
     }
     setErrors({});
@@ -76,7 +67,7 @@ export function CreateWorkOrderPage() {
       onSuccess: () => void navigate("/orders"),
       onError: (error) => {
         if (error instanceof ApiError && error.fieldErrors.length > 0) {
-          showErrors(form, toFieldErrors(error.fieldErrors));
+          showErrors(toFieldErrors(error.fieldErrors));
         } else {
           setFormError("The work order could not be saved. Please try again.");
         }
@@ -88,15 +79,8 @@ export function CreateWorkOrderPage() {
     <>
       <PageHeader title="New work order" />
 
-      <form noValidate onSubmit={onSubmit} className="max-w-xl space-y-5">
-        {formError ? (
-          <p
-            role="alert"
-            className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
-          >
-            {formError}
-          </p>
-        ) : null}
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="max-w-xl space-y-5">
+        {formError ? <FormAlert>{formError}</FormAlert> : null}
 
         <Field name="customerId" label="Customer" error={errors.customerId}>
           <NativeSelect
@@ -138,15 +122,7 @@ export function CreateWorkOrderPage() {
 
         {/* shortcut: no machine picker until the machines API lands in FO-034 */}
 
-        <Field name="title" label="Title" error={errors.title}>
-          <Input
-            id="title"
-            name="title"
-            maxLength={200}
-            aria-invalid={Boolean(errors.title)}
-            aria-describedby={describedBy("title", errors.title)}
-          />
-        </Field>
+        <FormField id="title" name="title" label="Title" maxLength={200} error={errors.title} />
 
         <Field name="description" label="Description (optional)" error={errors.description}>
           <Textarea
@@ -170,15 +146,13 @@ export function CreateWorkOrderPage() {
             </NativeSelect>
           </Field>
 
-          <Field name="scheduledFor" label="Scheduled for (optional)" error={errors.scheduledFor}>
-            <Input
-              id="scheduledFor"
-              name="scheduledFor"
-              type="datetime-local"
-              aria-invalid={Boolean(errors.scheduledFor)}
-              aria-describedby={describedBy("scheduledFor", errors.scheduledFor)}
-            />
-          </Field>
+          <FormField
+            id="scheduledFor"
+            name="scheduledFor"
+            type="datetime-local"
+            label="Scheduled for (optional)"
+            error={errors.scheduledFor}
+          />
         </div>
 
         <div className="flex gap-2">
