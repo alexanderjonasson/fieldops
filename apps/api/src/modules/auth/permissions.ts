@@ -5,6 +5,8 @@ import {
   memberAc,
   ownerAc,
 } from "better-auth/plugins/organization/access";
+import type { Role } from "@fieldops/shared";
+import { forbidden } from "../../lib/errors";
 
 // Resource actions from the permission matrix (docs/ARCHITECTURE.md).
 // Row scope ("only assigned orders", "only own customer") is enforced in services, not here.
@@ -22,6 +24,13 @@ const manageAll = {
   machine: ["create", "read", "update", "archive"],
   workOrder: ["create", "read", "update", "assign", "transition"],
 } as const;
+
+type Permissions = Parameters<ReturnType<typeof ac.newRole>["authorize"]>[0];
+
+/** Throws 403 FORBIDDEN when the role may not perform the action (ADR-008). */
+export const assertCan = (role: Role, permissions: Permissions) => {
+  if (!roles[role].authorize(permissions).success) throw forbidden();
+};
 
 export const roles = {
   owner: ac.newRole({ ...ownerAc.statements, ...manageAll }),
