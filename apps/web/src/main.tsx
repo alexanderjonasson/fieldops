@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import "./index.css";
 import { createQueryClient } from "./shared/api/query-client";
 
 // Mock mode answers /api/v1 from MSW, so the UI works without the API:

@@ -1,10 +1,8 @@
-import { APP_NAME } from "@fieldops/shared";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { routes } from "./app/routes";
 
-// Placeholder until the app shell lands in FO-020.
+const router = createBrowserRouter(routes);
+
 export function App() {
-  return (
-    <main>
-      <h1>{APP_NAME}</h1>
-    </main>
-  );
+  return <RouterProvider router={router} />;
 }

@@ -1,8 +1,13 @@
+import path from "node:path";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: { "@": path.resolve(import.meta.dirname, "./src") },
+  },
   server: {
     // Same origin in dev as in production (Vercel rewrite, ADR-007): the session cookie stays first-party.
     proxy: { "/api": "http://localhost:3000" },
