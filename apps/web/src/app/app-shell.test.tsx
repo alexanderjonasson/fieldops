@@ -93,7 +93,7 @@ describe("app shell", () => {
     expect(skip.getAttribute("href")).toBe("#main");
   });
 
-  it("shows a signed-out message on 401", async () => {
+  it("sends a signed-out user to sign-in, remembering the page", async () => {
     server.use(
       http.get("*/api/v1/me", () =>
         HttpResponse.json(
@@ -102,9 +102,11 @@ describe("app shell", () => {
         ),
       ),
     );
-    renderAt("/orders");
+    const router = renderAt("/orders");
 
-    expect(await screen.findByRole("heading", { name: "You are signed out" })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeDefined();
+    expect(router.state.location.pathname).toBe("/sign-in");
+    expect(router.state.location.search).toBe("?redirect=%2Forders");
   });
 
   it("offers a retry when the session cannot be loaded", async () => {

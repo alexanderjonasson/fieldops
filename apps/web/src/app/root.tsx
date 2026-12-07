@@ -1,8 +1,9 @@
 import type { Role } from "@fieldops/shared";
 import type { ReactNode } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { signInPath } from "@/features/auth/redirect-target";
 import { useMe } from "@/features/session/use-me";
 import { ApiError } from "@/shared/api/api-error";
 import { FullPageMessage, PageHeader } from "@/shared/ui/page";
@@ -10,9 +11,10 @@ import { PortalLayout } from "./layouts/portal-layout";
 import { StaffLayout } from "./layouts/staff-layout";
 import { startPathForRole } from "./navigation";
 
-/** Loads the session, then picks the layout for the user's role. */
+/** Loads the session, then picks the layout for the user's role. Signed out: off to sign-in. */
 export function Root() {
   const me = useMe();
+  const location = useLocation();
 
   if (me.isPending) {
     return (
@@ -30,12 +32,7 @@ export function Root() {
 
   if (me.isError) {
     if (me.error instanceof ApiError && me.error.status === 401) {
-      // shortcut: plain message until the sign-in page and redirect land in FO-012
-      return (
-        <FullPageMessage title="You are signed out">
-          <p className="text-muted-foreground">The sign-in page is built in FO-012.</p>
-        </FullPageMessage>
-      );
+      return <Navigate to={signInPath(location.pathname + location.search)} replace />;
     }
     return (
       <FullPageMessage title="Something went wrong">

@@ -1,0 +1,97 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { meQueryOptions } from "@/features/session/use-me";
+import { FormField } from "@/shared/ui/form-field";
+import { signIn, SignInError } from "./auth-api";
+import { focusFirstError, toFieldErrors, type FieldErrors } from "./field-errors";
+import { FormAlert } from "./form-alert";
+
+// Better Auth's request body, not part of our /api/v1 contract.
+const signInSchema = z.object({
+  email: z.email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+type SignInValues = z.infer<typeof signInSchema>;
+
+const failureMessage = (error: unknown) => {
+  if (error instanceof SignInError && error.status === 401) {
+    // Same message for an unknown email and a wrong password, so the form does not reveal
+    // which addresses have an account.
+    return "Email or password is incorrect.";
+  }
+  if (error instanceof SignInError && error.status === 429) {
+    return "Too many attempts. Wait a minute and try again.";
+  }
+  return "Could not sign in. Please try again.";
+};
+
+export function SignInPage() {
+  const queryClient = useQueryClient();
+  const [search] = useSearchParams();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<SignInValues>>({});
+
+  const mutation = useMutation({
+    mutationFn: async (values: SignInValues) => {
+      await signIn(values);
+      // AuthLayout redirects as soon as the session is in the cache.
+      await queryClient.fetchQuery(meQueryOptions);
+    },
+  });
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const parsed = signInSchema.safeParse({
+      email: data.get("email"),
+      password: data.get("password"),
+    });
+    if (!parsed.success) {
+      setFieldErrors(toFieldErrors(parsed.error.issues));
+      // The inputs are always rendered, so aria-invalid is set on the next paint.
+      requestAnimationFrame(() => focusFirstError(formRef.current));
+      return;
+    }
+    setFieldErrors({});
+    mutation.mutate(parsed.data);
+  };
+
+  const signUpLink = search.size > 0 ? `/sign-up?${search.toString()}` : "/sign-up";
+
+  return (
+    <>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Sign in</h1>
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="grid gap-4">
+        {mutation.isError ? <FormAlert>{failureMessage(mutation.error)}</FormAlert> : null}
+        <FormField
+          id="email"
+          name="email"
+          type="email"
+          label="Email"
+          autoComplete="email"
+          error={fieldErrors.email}
+        />
+        <FormField
+          id="password"
+          name="password"
+          type="password"
+          label="Password"
+          autoComplete="current-password"
+          error={fieldErrors.password}
+        />
+        <Button type="submit" disabled={mutation.isPending}>
+          {mutation.isPending ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
+      <p className="mt-6 text-sm text-muted-foreground">
+        New to FieldOps?{" "}
+        <Link to={signUpLink} className="font-medium text-foreground underline underline-offset-4">
+          Create an account
+        </Link>
+      </p>
+    </>
+  );
+}

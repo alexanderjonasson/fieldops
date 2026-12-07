@@ -1,4 +1,7 @@
 import type { RouteObject } from "react-router";
+import { AuthLayout } from "@/features/auth/auth-layout";
+import { SignInPage } from "@/features/auth/sign-in-page";
+import { SignUpPage } from "@/features/auth/sign-up-page";
 import { PlaceholderPage } from "@/shared/ui/page";
 import { navItems } from "./navigation";
 import { NotFound, RequireRole, Root, StartRedirect } from "./root";
@@ -15,6 +18,14 @@ const pageTask: Record<string, string> = {
 };
 
 export const routes: RouteObject[] = [
+  // Public: every other page needs a session.
+  {
+    element: <AuthLayout />,
+    children: [
+      { path: "/sign-in", element: <SignInPage /> },
+      { path: "/sign-up", element: <SignUpPage /> },
+    ],
+  },
   {
     path: "/",
     element: <Root />,
