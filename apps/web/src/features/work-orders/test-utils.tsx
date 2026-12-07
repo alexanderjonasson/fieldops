@@ -4,6 +4,7 @@ import { setupServer } from "msw/node";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { routes } from "@/app/routes";
+import { resetMockData } from "@/mocks/data";
 import { handlers } from "@/mocks/handlers";
 import { createQueryClient } from "@/shared/api/query-client";
 
@@ -14,6 +15,7 @@ export const startMockServer = () => {
   afterEach(() => {
     cleanup();
     server.resetHandlers();
+    resetMockData();
   });
   afterAll(() => server.close());
   return server;
