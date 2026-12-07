@@ -5,7 +5,11 @@ import { createWorkOrderInputSchema, workOrderListQuerySchema } from "./work-ord
 
 describe("query schemas", () => {
   it("applies paging and sort defaults", () => {
-    expect(workOrderListQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20, sort: "-createdAt" });
+    expect(workOrderListQuerySchema.parse({})).toEqual({
+      page: 1,
+      pageSize: 20,
+      sort: "-createdAt",
+    });
   });
 
   it("coerces query-string numbers and rejects pageSize over 100", () => {
@@ -25,12 +29,16 @@ describe("query schemas", () => {
 
 describe("input schemas", () => {
   it("trims names and rejects blank ones", () => {
-    expect(createCustomerInputSchema.parse({ name: "  Nordic Bakery " }).name).toBe("Nordic Bakery");
+    expect(createCustomerInputSchema.parse({ name: "  Nordic Bakery " }).name).toBe(
+      "Nordic Bakery",
+    );
     expect(createCustomerInputSchema.safeParse({ name: "   " }).success).toBe(false);
   });
 
   it("rejects an invalid contact email", () => {
-    expect(createCustomerInputSchema.safeParse({ name: "A", contactEmail: "nope" }).success).toBe(false);
+    expect(createCustomerInputSchema.safeParse({ name: "A", contactEmail: "nope" }).success).toBe(
+      false,
+    );
   });
 
   it("defaults work order priority and description", () => {
