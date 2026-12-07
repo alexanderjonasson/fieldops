@@ -15,13 +15,22 @@ export type Customer = z.infer<typeof customerSchema>;
 
 export const paginatedCustomersSchema = paginated(customerSchema);
 
+// Optional text fields accept "" so a form can clear them: the API stores an empty value as null.
 const optionalText = (max: number) => z.string().trim().max(max).optional();
+
+const emailFormat = z.email();
+const optionalEmail = z
+  .string()
+  .trim()
+  .max(254)
+  .refine((value) => value === "" || emailFormat.safeParse(value).success, "Invalid email address")
+  .optional();
 
 export const createCustomerInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(200),
   orgNumber: optionalText(20),
   address: optionalText(300),
-  contactEmail: z.email().optional(),
+  contactEmail: optionalEmail,
   phone: optionalText(30),
 });
 export type CreateCustomerInput = z.infer<typeof createCustomerInputSchema>;

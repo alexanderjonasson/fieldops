@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createCustomerInputSchema, customerListQuerySchema } from "./customers";
+import {
+  createCustomerInputSchema,
+  customerListQuerySchema,
+  updateCustomerInputSchema,
+} from "./customers";
 import { problemDetailsSchema } from "./problem";
 import { createWorkOrderInputSchema, workOrderListQuerySchema } from "./work-orders";
 
@@ -39,6 +43,18 @@ describe("input schemas", () => {
     expect(createCustomerInputSchema.safeParse({ name: "A", contactEmail: "nope" }).success).toBe(
       false,
     );
+  });
+
+  it("accepts an empty contact email, so an edit form can clear it", () => {
+    expect(createCustomerInputSchema.parse({ name: "A", contactEmail: "" }).contactEmail).toBe("");
+    expect(
+      updateCustomerInputSchema.parse({ contactEmail: " info@bakery.test " }).contactEmail,
+    ).toBe("info@bakery.test");
+    const invalid = updateCustomerInputSchema.safeParse({ contactEmail: "nope" });
+    expect(invalid.error?.issues[0]).toMatchObject({
+      path: ["contactEmail"],
+      message: "Invalid email address",
+    });
   });
 
   it("defaults work order priority and description", () => {
