@@ -38,6 +38,16 @@ export const customers: Customer[] = [
     archivedAt: null,
     createdAt: "2026-11-20T09:00:00.000Z",
   },
+  {
+    id: "c-4",
+    name: "Old Mill AB",
+    orgNumber: null,
+    address: null,
+    contactEmail: null,
+    phone: null,
+    archivedAt: "2026-12-01T09:00:00.000Z",
+    createdAt: "2026-10-01T09:00:00.000Z",
+  },
 ];
 
 const ali = { id: "u-ali", name: "Ali K." };
@@ -92,3 +102,11 @@ export const workOrders: WorkOrderSummary[] = [
     createdAt: "2026-12-03T08:00:00.000Z",
   },
 ];
+
+const initial = { customers: structuredClone(customers), workOrders: structuredClone(workOrders) };
+
+/** Handlers change the lists in place (create, edit). Tests call this so each starts fresh. */
+export const resetMockData = () => {
+  customers.splice(0, customers.length, ...structuredClone(initial.customers));
+  workOrders.splice(0, workOrders.length, ...structuredClone(initial.workOrders));
+};

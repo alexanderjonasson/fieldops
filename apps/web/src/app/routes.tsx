@@ -3,6 +3,8 @@ import type { RouteObject } from "react-router";
 import { AuthLayout } from "@/features/auth/auth-layout";
 import { SignInPage } from "@/features/auth/sign-in-page";
 import { SignUpPage } from "@/features/auth/sign-up-page";
+import { CustomerFormSheet } from "@/features/customers/customer-form-sheet";
+import { CustomerListPage } from "@/features/customers/customer-list-page";
 import { CreateWorkOrderPage } from "@/features/work-orders/create-work-order-page";
 import { WorkOrderListPage } from "@/features/work-orders/work-order-list-page";
 import { PlaceholderPage } from "@/shared/ui/page";
@@ -12,12 +14,20 @@ import { NotFound, RequireRole, Root, StartRedirect } from "./root";
 // Pages that are built. Every other nav entry shows a placeholder.
 const pages: Record<string, ReactNode> = {
   "/orders": <WorkOrderListPage />,
+  "/customers": <CustomerListPage />,
+};
+
+// Child routes rendered in a page's <Outlet />, such as a panel over a list.
+const pageChildren: Record<string, RouteObject[]> = {
+  "/customers": [
+    { path: "new", element: <CustomerFormSheet /> },
+    { path: ":id/edit", element: <CustomerFormSheet /> },
+  ],
 };
 
 // Which task builds each remaining page. Move it to `pages` when that task lands.
 const pageTask: Record<string, string> = {
   "/my-orders": "FO-043",
-  "/customers": "FO-016",
   "/machines": "FO-035",
   "/members": "FO-036",
   "/portal": "FO-046",
@@ -45,6 +55,7 @@ export const routes: RouteObject[] = [
             {pages[to] ?? <PlaceholderPage title={label} task={pageTask[to] ?? "a later task"} />}
           </RequireRole>
         ),
+        children: pageChildren[to],
       })),
       {
         path: "/orders/new",

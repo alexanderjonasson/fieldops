@@ -1,7 +1,17 @@
-import type { Paginated, WorkOrder, WorkOrderSummary } from "@fieldops/shared";
+import type {
+  Customer,
+  ErrorCode,
+  FieldError,
+  Paginated,
+  UpdateCustomerInput,
+  WorkOrder,
+  WorkOrderSummary,
+} from "@fieldops/shared";
 import {
+  createCustomerInputSchema,
   createWorkOrderInputSchema,
   customerListQuerySchema,
+  updateCustomerInputSchema,
   workOrderListQuerySchema,
 } from "@fieldops/shared";
 import { http, HttpResponse } from "msw";
@@ -27,6 +37,32 @@ const sortOrders = (orders: WorkOrderSummary[], sort: string) => {
   return [...orders].sort((a, b) => key(a).localeCompare(key(b)) * (descending ? -1 : 1));
 };
 
+const problem = (status: number, title: string, code: ErrorCode, errors?: FieldError[]) =>
+  HttpResponse.json(
+    { type: "about:blank", title, status, code, ...(errors ? { errors } : {}) },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
+
+const validationFailed = (errors: FieldError[]) =>
+  problem(400, "Validation failed", "VALIDATION_FAILED", errors);
+
+const customerNotFound = () => problem(404, "Customer not found", "NOT_FOUND");
+
+const toFieldErrors = (issues: readonly { path: PropertyKey[]; message: string }[]) =>
+  issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
+
+const optionalFields = ["orgNumber", "address", "contactEmail", "phone"] as const;
+
+/** The optional fields that were sent, with "" stored as null like the API does. */
+const customerFields = (input: UpdateCustomerInput) => {
+  const fields: Partial<Pick<Customer, (typeof optionalFields)[number]>> = {};
+  for (const field of optionalFields) {
+    const value = input[field];
+    if (value !== undefined) fields[field] = value || null;
+  }
+  return fields;
+};
+
 const includesText = (text: string, q: string | undefined) =>
   !q || text.toLowerCase().includes(q.toLowerCase());
 
@@ -34,10 +70,54 @@ const includesText = (text: string, q: string | undefined) =>
 export const handlers = [
   http.get("*/api/v1/me", () => HttpResponse.json(me)),
 
+  // Same rules as the API: archived hidden by default, search on name, org number, email
+  // and phone, sorted by name.
   http.get("*/api/v1/customers", ({ request }) => {
     const query = customerListQuerySchema.parse(queryOf(request));
-    const matches = customers.filter((customer) => includesText(customer.name, query.q));
+    const matches = customers
+      .filter(
+        (customer) =>
+          (query.includeArchived || !customer.archivedAt) &&
+          includesText(
+            [customer.name, customer.orgNumber, customer.contactEmail, customer.phone].join(" "),
+            query.q,
+          ),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
     return HttpResponse.json(page(matches, query.page, query.pageSize));
+  }),
+
+  http.get("*/api/v1/customers/:id", ({ params }) => {
+    const customer = customers.find((c) => c.id === params.id);
+    return customer ? HttpResponse.json(customer) : customerNotFound();
+  }),
+
+  http.post("*/api/v1/customers", async ({ request }) => {
+    const parsed = createCustomerInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    const customer: Customer = {
+      id: crypto.randomUUID(),
+      name: parsed.data.name,
+      orgNumber: null,
+      address: null,
+      contactEmail: null,
+      phone: null,
+      ...customerFields(parsed.data),
+      archivedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    customers.push(customer);
+    return HttpResponse.json(customer, { status: 201 });
+  }),
+
+  http.patch("*/api/v1/customers/:id", async ({ params, request }) => {
+    const customer = customers.find((c) => c.id === params.id);
+    if (!customer) return customerNotFound();
+    const parsed = updateCustomerInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    Object.assign(customer, customerFields(parsed.data));
+    if (parsed.data.name !== undefined) customer.name = parsed.data.name;
+    return HttpResponse.json(customer);
   }),
 
   http.get("*/api/v1/work-orders", ({ request }) => {
@@ -58,16 +138,7 @@ export const handlers = [
     const input = createWorkOrderInputSchema.parse(await request.json());
     const customer = customers.find((c) => c.id === input.customerId);
     if (!customer) {
-      return HttpResponse.json(
-        {
-          type: "about:blank",
-          title: "Validation failed",
-          status: 400,
-          code: "VALIDATION_FAILED",
-          errors: [{ path: "customerId", message: "Customer not found" }],
-        },
-        { status: 400, headers: { "Content-Type": "application/problem+json" } },
-      );
+      return validationFailed([{ path: "customerId", message: "Customer not found" }]);
     }
     const order: WorkOrder = {
       id: crypto.randomUUID(),
