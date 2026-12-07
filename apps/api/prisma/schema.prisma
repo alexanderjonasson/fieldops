@@ -3,6 +3,7 @@
 // work orders, ...) are added by later tasks.
 // Table names are snake_case plurals via @@map; columns keep Better Auth's
 // camelCase field names so its Prisma adapter needs no field mapping.
+// Domain tables also map their columns to snake_case.
 
 generator client {
   provider = "prisma-client"
@@ -100,6 +101,7 @@ model Organization {
 
   members     Member[]
   invitations Invitation[]
+  customers   Customer[]
 
   @@map("organizations")
 }
@@ -136,4 +138,27 @@ model Invitation {
   @@index([organizationId])
   @@index([email])
   @@map("invitations")
+}
+
+// ---------------------------------------------------------------------------
+// Domain
+// ---------------------------------------------------------------------------
+
+model Customer {
+  id             String    @id @default(uuid())
+  organizationId String    @map("organization_id")
+  name           String
+  orgNumber      String?   @map("org_number")
+  address        String?
+  contactEmail   String?   @map("contact_email")
+  phone          String?
+  // Set by archiving (FO-038). Archived customers keep their history but are hidden by default.
+  archivedAt     DateTime? @map("archived_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, name])
+  @@map("customers")
 }
