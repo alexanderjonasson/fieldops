@@ -1,0 +1,36 @@
+name: User story
+description: A feature from the user's point of view
+title: "FO-XXX: "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      placeholder: As a <role> I want <goal> so that <reason>
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: epic
+    attributes:
+      label: Epic
+      options: [E1 Accounts and organizations, E2 Customers and machines, E3 Work orders, E4 Customer portal, E5 Demo, operations and quality, Stretch]
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      placeholder: FO-010, FO-011
+  - type: input
+    id: design
+    attributes:
+      label: Wireframe / design link
