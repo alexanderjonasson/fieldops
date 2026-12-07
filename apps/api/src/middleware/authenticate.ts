@@ -3,7 +3,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import { roleSchema, type Role } from "@fieldops/shared";
 import { auth } from "../auth";
 import { prisma } from "../db/client";
-import { sendProblem } from "../lib/problem";
+import { unauthenticated } from "../lib/errors";
 
 export type Actor = {
   userId: string;
@@ -19,13 +19,12 @@ declare module "express-serve-static-core" {
   }
 }
 
-/** Resolves the session into req.actor, or answers 401. */
-export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
+/** Resolves the session into req.actor, or throws 401 UNAUTHENTICATED. */
+export const authenticate = async (req: Request, _res: Response, next: NextFunction) => {
   const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
   const organizationId = session?.session.activeOrganizationId;
   if (!session || !organizationId) {
-    sendProblem(res, 401, "UNAUTHENTICATED", "Sign in to continue");
-    return;
+    throw unauthenticated();
   }
 
   const member = await prisma.member.findUnique({
@@ -34,8 +33,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
   });
   const role = roleSchema.safeParse(member?.role);
   if (!role.success) {
-    sendProblem(res, 401, "UNAUTHENTICATED", "Sign in to continue");
-    return;
+    throw unauthenticated();
   }
 
   req.actor = {

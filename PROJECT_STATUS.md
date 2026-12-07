@@ -45,7 +45,6 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 
 Marked in code with `// shortcut:`. Run `grep -rn "shortcut:" apps packages` for the current list.
 
-- `sendProblem` helper instead of `DomainError` and error middleware: replaced in FO-013.
 - Sign-up creates the user and the organization in two steps, not one transaction.
 - `req.actor.customerId` is always `null` until `CustomerAccess` exists (FO-036).
 
