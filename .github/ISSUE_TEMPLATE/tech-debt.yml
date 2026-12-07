@@ -1,0 +1,26 @@
+name: Tech debt
+description: A known shortcut or code that should be improved
+title: "FO-XXX: "
+labels: ["type:tech-debt"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: Where is it (files, modules) and what is the shortcut?
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Why it is a problem
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed fix
+  - type: textarea
+    id: risk
+    attributes:
+      label: Risk of waiting
