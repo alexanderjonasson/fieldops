@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="762" viewBox="0 0 960 762"><style>text{font-family:Segoe UI,Arial,sans-serif;fill:#222}.s{font-size:12px}.m{font-size:14px}.l{font-size:18px;font-weight:600}.n{fill:#777;font-size:11px;font-style:italic}.box{fill:#fff;stroke:#999}.fill{fill:#eee;stroke:#999}.btn{fill:#333}.bt{fill:#fff;font-size:13px}.note{fill:#fff8d6;stroke:#d4b300}</style>
+<rect width="960" height="762" fill="#f7f7f7"/>
+<rect x="0" y="0" width="180" height="762" class="fill"/>
+<text x="20" y="34" class="l">FieldOps</text>
+<text x="20" y="80" class="m">Work orders</text><text x="20" y="114" class="m">Customers</text>
+<text x="20" y="144" class="m">Machines</text><rect x="12" y="128" width="156" height="24" fill="none" stroke="#333"/>
+<text x="20" y="174" class="m">Members</text>
+<text x="20" y="742" class="s">Org name · user ▾</text>
+<text x="210" y="30" class="s">Machines › Nordic Bakery › Oven 2</text>
+<text x="210" y="58" class="l">Oven 2</text>
+<rect x="696" y="36" width="70" height="30" rx="4" class="box"/><text x="718" y="56" class="s">Edit</text>
+<rect x="774" y="36" width="162" height="30" rx="4" class="btn"/><text x="790" y="56" class="bt">+ New work order</text>
+<rect x="210" y="80" width="300" height="200" rx="8" class="box"/>
+<text x="226" y="106" class="m">Details</text>
+<text x="226" y="132" class="s">Customer</text><text x="330" y="132" class="s">Nordic Bakery ›</text>
+<text x="226" y="156" class="s">Model</text><text x="330" y="156" class="s">Rational iCombi Pro 10</text>
+<text x="226" y="180" class="s">Serial number</text><text x="330" y="180" class="s">E11SI2203154</text>
+<text x="226" y="204" class="s">Location</text><text x="330" y="204" class="s">Kitchen, back wall</text>
+<text x="226" y="228" class="s">Installed</text><text x="330" y="228" class="s">2022-03-15</text>
+<text x="226" y="252" class="s">Notes</text><text x="330" y="252" class="s">Water filter changed yearly</text>
+<text x="530" y="106" class="m">Service history</text><text x="836" y="106" class="s">Newest first</text>
+<rect x="530" y="118" width="406" height="54" class="box"/>
+<text x="544" y="140" class="m">WO-1004 · Pump leaking oil</text><rect x="830" y="127" width="37" height="20" rx="10" fill="none" stroke="#333"/><text x="838" y="141" class="s">NEW</text>
+<text x="544" y="160" class="s">Created Dec 7 · not assigned</text>
+<rect x="530" y="172" width="406" height="54" class="box"/>
+<text x="544" y="194" class="m">WO-0987 · Yearly service</text><rect x="830" y="181" width="84" height="20" rx="10" fill="none" stroke="#333"/><text x="838" y="195" class="s">COMPLETED</text>
+<text x="544" y="214" class="s">Completed Oct 2 by Sara L. · 1 h 30 min · checklist 8/8</text>
+<rect x="530" y="226" width="406" height="54" class="box"/>
+<text x="544" y="248" class="m">WO-0912 · Door seal replaced</text><rect x="830" y="235" width="84" height="20" rx="10" fill="none" stroke="#333"/><text x="838" y="249" class="s">COMPLETED</text>
+<text x="544" y="268" class="s">Completed Mar 11 by Ali K. · 45 min</text>
+<text x="530" y="300" class="s">Show older (3) ▾</text>
+<rect x="210" y="300" width="300" height="72" rx="8" class="box"/>
+<text x="226" y="326" class="s">Open orders</text><text x="226" y="352" class="l">1</text>
+<text x="370" y="326" class="s">Last service</text><text x="370" y="352" class="l">Oct 2</text>
+<rect x="210" y="392" width="726" height="354" class="note"/>
+<text x="224" y="414" class="m">Notes</text>
+<text x="224" y="436" class="s">• Route /machines/:id. Reached from the machine list, a customer's machines and work order detail. Breadcrumb</text>
+<text x="233" y="454" class="s">links back to the list and the customer.</text>
+<text x="224" y="474" class="s">• Detail fields are a proposal: the machine contract (FO-030) decides the final list. Empty optional fields</text>
+<text x="233" y="492" class="s">show "–".</text>
+<text x="224" y="512" class="s">• Service history = this machine's work orders, newest first (FO-035). Row opens the order. Paged by "Show</text>
+<text x="233" y="530" class="s">older" instead of numbered pages.</text>
+<text x="224" y="550" class="s">• "+ New work order" opens /orders/new with customer and machine already filled in. Edit opens the same form</text>
+<text x="233" y="568" class="s">as create, prefilled.</text>
+<text x="224" y="588" class="s">• Archived machine: banner "Archived on …, no new work orders" + Restore; history still shown (FO-038).</text>
+<text x="233" y="606" class="s">Technicians: read-only, no buttons.</text>
+<text x="224" y="626" class="s">• Machine list (/machines, FO-035) follows the customer list layout: search, customer filter, "Show</text>
+<text x="233" y="644" class="s">archived"; columns name, model, customer, last service.</text>
+<text x="224" y="664" class="s">• States: loading = skeleton blocks · no history = "No work orders for this machine yet" · not found / other</text>
+<text x="233" y="682" class="s">org = 404 page · error = retry.</text>
+<text x="224" y="702" class="s">• Under 768 px: details, counters and history stack in one column.</text>
+<text x="224" y="730" class="n">Lo-fi wireframe: layout and content only. Visual design comes from the design system (FO-020).</text>
+</svg>

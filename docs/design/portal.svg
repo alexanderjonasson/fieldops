@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="770" viewBox="0 0 960 770"><style>text{font-family:Segoe UI,Arial,sans-serif;fill:#222}.s{font-size:12px}.m{font-size:14px}.l{font-size:18px;font-weight:600}.n{fill:#777;font-size:11px;font-style:italic}.box{fill:#fff;stroke:#999}.fill{fill:#eee;stroke:#999}.btn{fill:#333}.bt{fill:#fff;font-size:13px}.note{fill:#fff8d6;stroke:#d4b300}</style>
+<rect width="960" height="770" fill="#f7f7f7"/>
+<rect x="0" y="0" width="960" height="56" class="fill"/>
+<text x="24" y="35" class="l">FieldOps</text><text x="120" y="35" class="s">for Nordic Bakery</text>
+<text x="300" y="35" class="m">My machines</text><rect x="290" y="16" width="104" height="28" fill="none" stroke="#333"/>
+<text x="420" y="35" class="m">My orders</text>
+<text x="820" y="35" class="s">Jonas B. ▾</text>
+<text x="24" y="92" class="l">My machines</text>
+<rect x="784" y="70" width="152" height="32" rx="4" class="btn"/><text x="800" y="91" class="bt">+ Request service</text>
+<rect x="24" y="112" width="218" height="112" rx="8" class="box"/>
+<text x="38" y="138" class="m">Oven 2</text><text x="38" y="158" class="s">Rational iCombi Pro 10</text>
+<text x="38" y="184" class="s">Last service: Oct 2</text>
+<rect x="38" y="194" width="96" height="20" rx="10" fill="none" stroke="#333"/><text x="46" y="208" class="s">1 open order</text>
+<rect x="254" y="112" width="218" height="112" rx="8" class="box"/>
+<text x="268" y="138" class="m">Mixer</text><text x="268" y="158" class="s">Hobart HL600</text>
+<text x="268" y="184" class="s">Last service: Dec 5</text>
+<rect x="268" y="194" width="96" height="20" rx="10" fill="none" stroke="#333"/><text x="276" y="208" class="s">1 open order</text>
+<rect x="484" y="112" width="218" height="112" rx="8" class="box"/>
+<text x="498" y="138" class="m">Dough sheeter</text><text x="498" y="158" class="s">Rondo SSO 6</text>
+<text x="498" y="184" class="s">Last service: Jun 18</text><text x="498" y="210" class="s">No open orders</text>
+<rect x="714" y="112" width="222" height="112" rx="8" class="box"/>
+<text x="728" y="138" class="m">Proofer</text><text x="728" y="158" class="s">Wachtel Ce-Dur</text>
+<text x="728" y="184" class="s">Last service: –</text><text x="728" y="210" class="s">No open orders</text>
+<text x="24" y="262" class="l">My orders</text>
+<rect x="24" y="274" width="560" height="36" class="fill"/>
+<text x="36" y="297" class="s">Number</text><text x="116" y="297" class="s">What</text><text x="296" y="297" class="s">Machine</text><text x="416" y="297" class="s">Status</text><text x="526" y="297" class="s">Updated</text>
+<rect x="24" y="310" width="560" height="40" class="box"/>
+<text x="36" y="335" class="m">WO-1004</text><text x="116" y="335" class="s">Pump leaking oil</text><text x="296" y="335" class="s">Oven 2</text>
+<rect x="410" y="320" width="74" height="20" rx="10" fill="none" stroke="#333"/><text x="418" y="334" class="s">RECEIVED</text><text x="526" y="335" class="s">Dec 7</text>
+<rect x="24" y="350" width="560" height="40" class="box"/>
+<text x="36" y="375" class="m">WO-1002</text><text x="116" y="375" class="s">Display error E12</text><text x="296" y="375" class="s">Mixer</text>
+<rect x="410" y="360" width="93" height="20" rx="10" fill="none" stroke="#333"/><text x="418" y="374" class="s">IN PROGRESS</text><text x="526" y="375" class="s">Dec 6</text>
+<rect x="24" y="390" width="560" height="40" class="box"/>
+<text x="36" y="415" class="m">WO-0987</text><text x="116" y="415" class="s">Yearly service</text><text x="296" y="415" class="s">Oven 2</text>
+<rect x="410" y="400" width="84" height="20" rx="10" fill="none" stroke="#333"/><text x="418" y="414" class="s">COMPLETED</text><text x="526" y="415" class="s">Oct 2</text>
+<rect x="604" y="244" width="332" height="234" rx="8" class="box"/>
+<text x="620" y="272" class="l">Request service</text>
+<text x="620" y="298" class="s">Machine *</text><rect x="620" y="304" width="300" height="28" class="box"/><text x="630" y="323" class="s">Oven 2 ▾</text>
+<text x="620" y="350" class="s">What is wrong? *</text><rect x="620" y="356" width="300" height="28" class="box"/><text x="630" y="375" class="s">Short title</text>
+<text x="620" y="402" class="s">Details</text><rect x="620" y="408" width="300" height="24" class="box"/>
+<rect x="760" y="440" width="70" height="28" rx="4" class="box"/><text x="776" y="459" class="s">Cancel</text>
+<rect x="838" y="440" width="82" height="28" rx="4" class="btn"/><text x="854" y="459" class="bt">Send</text>
+<rect x="24" y="496" width="912" height="258" class="note"/>
+<text x="38" y="518" class="m">Notes</text>
+<text x="38" y="540" class="s">• Customer role only, own customer's data only (FO-045). Separate layout with a top bar instead of the staff sidebar. Start page after</text>
+<text x="47" y="558" class="s">sign-in. Under 768 px: cards stack, orders become cards.</text>
+<text x="38" y="578" class="s">• Portal shows no internal notes, time entries, checklists or technician names (FO-045). Order detail /portal/orders/:id: title, machine,</text>
+<text x="47" y="596" class="s">status, dates, the customer's own description.</text>
+<text x="38" y="616" class="s">• Statuses are worded for customers: NEW → "Received", ASSIGNED → "Scheduled", WAITING_FOR_PARTS → "Waiting for parts", INVOICED shown as</text>
+<text x="47" y="634" class="s">"Completed". Exact mapping decided in FO-040.</text>
+<text x="38" y="654" class="s">• "Request service" (also on each machine card) creates a work order NEW with source CUSTOMER that shows up in the dispatcher list</text>
+<text x="47" y="672" class="s">(FO-047). Success: "Request sent" + it appears first in My orders.</text>
+<text x="38" y="692" class="s">• States: loading = skeleton cards and rows · no machines = "No machines registered yet, contact your service company" · no orders = "No</text>
+<text x="47" y="710" class="s">orders yet" · error = retry.</text>
+<text x="38" y="738" class="n">Lo-fi wireframe: layout and content only. Visual design comes from the design system (FO-020).</text>
+</svg>

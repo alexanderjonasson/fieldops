@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="706" viewBox="0 0 960 706"><style>text{font-family:Segoe UI,Arial,sans-serif;fill:#222}.s{font-size:12px}.m{font-size:14px}.l{font-size:18px;font-weight:600}.n{fill:#777;font-size:11px;font-style:italic}.box{fill:#fff;stroke:#999}.fill{fill:#eee;stroke:#999}.btn{fill:#333}.bt{fill:#fff;font-size:13px}.note{fill:#fff8d6;stroke:#d4b300}</style>
+<rect width="960" height="706" fill="#f7f7f7"/>
+<rect x="0" y="0" width="180" height="706" class="fill"/>
+<text x="20" y="34" class="l">FieldOps</text>
+<text x="20" y="80" class="m">Work orders</text><text x="20" y="114" class="m">Customers</text><text x="20" y="144" class="m">Machines</text>
+<text x="20" y="174" class="m">Members</text><rect x="12" y="158" width="156" height="24" fill="none" stroke="#333"/>
+<text x="20" y="686" class="s">Org name · user ▾</text>
+<text x="210" y="44" class="l">Members</text>
+<rect x="830" y="24" width="106" height="32" rx="4" class="btn"/><text x="852" y="45" class="bt">+ Invite</text>
+<rect x="210" y="72" width="470" height="36" class="fill"/>
+<text x="222" y="95" class="s">Name · email</text><text x="440" y="95" class="s">Role</text><text x="560" y="95" class="s">Customer</text>
+<rect x="210" y="108" width="470" height="44" class="box"/>
+<text x="222" y="127" class="m">Eva N.</text><text x="222" y="143" class="s">eva@service.example</text><text x="440" y="135" class="s">Owner ▾</text><text x="560" y="135" class="s">–</text><text x="650" y="135" class="s">⋯</text>
+<rect x="210" y="152" width="470" height="44" class="box"/>
+<text x="222" y="171" class="m">Sara L.</text><text x="222" y="187" class="s">sara@service.example</text><text x="440" y="179" class="s">Technician ▾</text><text x="560" y="179" class="s">–</text><text x="650" y="179" class="s">⋯</text>
+<rect x="210" y="196" width="470" height="44" class="box"/>
+<text x="222" y="215" class="m">Jonas B.</text><text x="222" y="231" class="s">jonas@bakery.example</text><text x="440" y="223" class="s">Customer</text><text x="560" y="223" class="s">Nordic Bakery</text><text x="650" y="223" class="s">⋯</text>
+<text x="210" y="272" class="m">Pending invitations</text>
+<rect x="210" y="284" width="470" height="44" class="box"/>
+<text x="222" y="303" class="m">ali@service.example</text><text x="222" y="319" class="s">Technician · expires Dec 14</text>
+<rect x="520" y="294" width="76" height="24" class="box"/><text x="530" y="311" class="s">Copy link</text>
+<rect x="604" y="294" width="64" height="24" class="box"/><text x="614" y="311" class="s">Revoke</text>
+<rect x="700" y="72" width="236" height="300" rx="8" class="box"/>
+<text x="716" y="100" class="l">Invite member</text>
+<text x="716" y="128" class="s">Email</text><rect x="716" y="136" width="204" height="30" class="box"/><text x="726" y="156" class="s">name@company.se</text>
+<text x="716" y="186" class="s">Role</text><rect x="716" y="194" width="204" height="30" class="box"/><text x="726" y="214" class="s">Customer ▾</text>
+<text x="716" y="244" class="s">Customer (only for role Customer)</text><rect x="716" y="252" width="204" height="30" class="box"/><text x="726" y="272" class="s">Nordic Bakery ▾</text>
+<rect x="716" y="300" width="96" height="32" rx="4" class="box"/><text x="742" y="321" class="s">Cancel</text>
+<rect x="822" y="300" width="98" height="32" rx="4" class="btn"/><text x="836" y="321" class="bt">Create link</text>
+<text x="716" y="356" class="s">Then: link shown with "Copy".</text>
+<rect x="210" y="392" width="726" height="298" class="note"/>
+<text x="224" y="414" class="m">Notes</text>
+<text x="224" y="436" class="s">• Only owner and admin see this page and the Invite button (FO-036). Others get no Members link in the nav.</text>
+<text x="224" y="456" class="s">• Roles: Owner, Admin, Dispatcher, Technician, Customer. Choosing Customer requires a customer: that creates</text>
+<text x="233" y="474" class="s">CustomerAccess on accept.</text>
+<text x="224" y="494" class="s">• No email is sent in v1: "Create link" shows the invite URL to copy and send yourself. Accept page</text>
+<text x="233" y="512" class="s">/invite/:id: sign up or sign in, then join.</text>
+<text x="224" y="532" class="s">• Accept page states: valid → "Join Org name as Technician" · expired or used → error with "Ask for a new</text>
+<text x="233" y="550" class="s">invitation".</text>
+<text x="224" y="570" class="s">• Role dropdown and ⋯ (Remove) per row come in FO-057. The last owner cannot be demoted or removed: control</text>
+<text x="233" y="588" class="s">disabled with a tooltip.</text>
+<text x="224" y="608" class="s">• Removing someone asks for confirmation: "Remove Sara L. from Org name? They lose access immediately."</text>
+<text x="224" y="628" class="s">• States: loading = 3 skeleton rows · only you = "Invite your first colleague" · error = retry. Under 768 px:</text>
+<text x="233" y="646" class="s">cards, invite form full screen.</text>
+<text x="224" y="674" class="n">Lo-fi wireframe: layout and content only. Visual design comes from the design system (FO-020).</text>
+</svg>
