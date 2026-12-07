@@ -12,7 +12,7 @@ The browser only talks to the Vercel domain. `apps/web/vercel.json` rewrites `/a
 
 ```
 browser ── https://<app>.vercel.app ──┬── static files (Vercel)
-                                      └── /api/* ──rewrite──► https://<api>.onrender.com ──► Neon
+                                      └── /api/* ──rewrite──► https://fieldops-api-9kc2.onrender.com ──► Neon
 ```
 
 ## Environment variables
