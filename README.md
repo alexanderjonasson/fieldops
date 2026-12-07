@@ -7,3 +7,17 @@ Built by a two-person team as a portfolio project, using the workflow of a profe
 **Status:** Sprint 0, setting up the project. Live demo, architecture and screenshots will follow.
 
 React · TypeScript · Express · PostgreSQL · Prisma
+
+## Getting started
+
+Requires Node 24 (see `.nvmrc`) and Docker.
+
+```sh
+npm install                # also generates the Prisma client
+cp .env.example .env       # defaults match docker compose
+npm run db:up              # start Postgres (waits until healthy)
+npm run db:migrate         # apply migrations (prisma migrate dev)
+npm run dev:api            # API on http://localhost:3000
+```
+
+Other database scripts: `npm run db:down` stops the container (data is kept in the `pgdata` volume), and `npm run db:studio -w @fieldops/api` opens Prisma Studio. The schema lives in `apps/api/prisma/schema.prisma`.

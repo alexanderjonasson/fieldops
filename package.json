@@ -12,7 +12,10 @@
   "scripts": {
     "dev:api": "npm run dev -w @fieldops/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @fieldops/api"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
