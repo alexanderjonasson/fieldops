@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="724" viewBox="0 0 960 724"><style>text{font-family:Segoe UI,Arial,sans-serif;fill:#222}.s{font-size:12px}.m{font-size:14px}.l{font-size:18px;font-weight:600}.n{fill:#777;font-size:11px;font-style:italic}.box{fill:#fff;stroke:#999}.fill{fill:#eee;stroke:#999}.btn{fill:#333}.bt{fill:#fff;font-size:13px}.note{fill:#fff8d6;stroke:#d4b300}</style>
+<rect width="960" height="724" fill="#f7f7f7"/>
+<rect x="0" y="0" width="180" height="724" class="fill"/>
+<text x="20" y="34" class="l">FieldOps</text>
+<text x="20" y="80" class="m">Work orders</text>
+<text x="20" y="114" class="m">Customers</text><rect x="12" y="98" width="156" height="24" fill="none" stroke="#333"/>
+<text x="20" y="144" class="m">Machines</text><text x="20" y="174" class="m">Members</text>
+<text x="20" y="704" class="s">Org name · user ▾</text>
+<text x="210" y="44" class="l">Customers</text>
+<rect x="540" y="24" width="120" height="32" rx="4" class="btn"/><text x="556" y="45" class="bt">+ New customer</text>
+<rect x="210" y="72" width="300" height="32" class="box"/><text x="220" y="93" class="s">Search name, org number, email…</text>
+<rect x="520" y="80" width="16" height="16" class="box"/><text x="544" y="93" class="s">Show archived</text>
+<rect x="210" y="118" width="450" height="36" class="fill"/>
+<text x="222" y="141" class="s">Name ↕</text><text x="392" y="141" class="s">Contact</text><text x="582" y="141" class="s">Machines</text>
+<rect x="210" y="154" width="450" height="44" class="box"/>
+<text x="222" y="173" class="m">Berg Hotel</text><text x="222" y="189" class="s">556677-8899</text><text x="392" y="181" class="s">info@berghotel.example</text><text x="582" y="181" class="s">3</text>
+<rect x="210" y="198" width="450" height="44" class="box"/>
+<text x="222" y="217" class="m">Lund Café</text><text x="222" y="233" class="s">–</text><text x="392" y="225" class="s">040-12 34 56</text><text x="582" y="225" class="s">1</text>
+<rect x="210" y="242" width="450" height="44" fill="#f2f2f2" stroke="#333"/>
+<text x="222" y="261" class="m">Nordic Bakery</text><text x="222" y="277" class="s">559900-1122</text><text x="392" y="269" class="s">jonas@bakery.example</text><text x="582" y="269" class="s">4</text>
+<rect x="210" y="286" width="450" height="44" class="box"/>
+<text x="222" y="305" class="m" style="fill:#777">Old Mill AB</text><rect x="320" y="294" width="70" height="18" rx="9" fill="none" stroke="#777"/><text x="328" y="307" class="s">ARCHIVED</text><text x="392" y="313" class="s">–</text><text x="582" y="313" class="s">0</text>
+<text x="210" y="354" class="s">Showing 1–4 of 4</text><rect x="560" y="340" width="100" height="24" class="box"/><text x="570" y="357" class="s">‹ Prev  Next ›</text>
+<rect x="680" y="72" width="256" height="300" rx="8" class="box"/>
+<text x="696" y="100" class="l">Edit customer</text>
+<text x="696" y="126" class="s">Name *</text><rect x="696" y="132" width="224" height="28" class="box"/><text x="706" y="151" class="s">Nordic Bakery</text>
+<text x="696" y="178" class="s">Org number</text><rect x="696" y="184" width="224" height="28" class="box"/><text x="706" y="203" class="s">559900-1122</text>
+<text x="696" y="230" class="s">Address</text><rect x="696" y="236" width="224" height="28" class="box"/><text x="706" y="255" class="s">Storgatan 1, Lund</text>
+<text x="696" y="282" class="s">Email · Phone</text><rect x="696" y="288" width="132" height="28" class="box"/><text x="704" y="307" class="s">jonas@bakery.ex…</text><rect x="834" y="288" width="86" height="28" class="box"/><text x="842" y="307" class="s">046-…</text>
+<rect x="696" y="328" width="72" height="30" rx="4" class="box"/><text x="712" y="348" class="s">Archive</text>
+<rect x="776" y="328" width="66" height="30" rx="4" class="box"/><text x="788" y="348" class="s">Cancel</text>
+<rect x="850" y="328" width="70" height="30" rx="4" class="btn"/><text x="866" y="348" class="bt">Save</text>
+<rect x="210" y="392" width="726" height="316" class="note"/>
+<text x="224" y="414" class="m">Notes</text>
+<text x="224" y="436" class="s">• Fields match the contract (FO-010): name required, org number, address, contact email and phone optional.</text>
+<text x="233" y="454" class="s">Errors show under each field from problem+json.</text>
+<text x="224" y="474" class="s">• Clicking a row opens the edit panel (desktop: right side, mobile: full screen). "+ New customer" opens the</text>
+<text x="233" y="492" class="s">same panel empty. Later the row opens a detail page with machines (FO-035).</text>
+<text x="224" y="512" class="s">• Search and "Show archived" live in the URL: /customers?q=bakery&amp;includeArchived=true (FO-016). Archived are</text>
+<text x="233" y="530" class="s">hidden by default (FO-038).</text>
+<text x="224" y="550" class="s">• Archive asks for confirmation and keeps history: archived customers stay on old work orders but cannot get</text>
+<text x="233" y="568" class="s">new ones. Archived rows offer "Restore".</text>
+<text x="224" y="588" class="s">• Technicians and customers have read-only access: no create button, no edit panel. Customers never see this</text>
+<text x="233" y="606" class="s">page (portal instead).</text>
+<text x="224" y="626" class="s">• States: loading = 4 skeleton rows · empty = "No customers yet" + create button · no matches = "Clear</text>
+<text x="233" y="644" class="s">search" · error = retry · saving = button spinner.</text>
+<text x="224" y="664" class="s">• Under 768 px the table becomes cards (name, contact, machine count).</text>
+<text x="224" y="692" class="n">Lo-fi wireframe: layout and content only. Visual design comes from the design system (FO-020).</text>
+</svg>
