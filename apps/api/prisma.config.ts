@@ -13,6 +13,7 @@ export default defineConfig({
   datasource: {
     // Plain lookup instead of env(): `prisma generate` (postinstall) must work
     // without a database URL, e.g. on a clean clone or in CI lint jobs.
-    url: process.env.DATABASE_URL ?? "",
+    // Migrations need a direct connection on Neon (no pooler), so the unpooled URL wins when set.
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "",
   },
 });
