@@ -9,7 +9,12 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  globalIgnores(["**/dist/", "**/coverage/", "**/generated/"]),
+  globalIgnores([
+    "**/dist/",
+    "**/coverage/",
+    "**/generated/",
+    "apps/web/public/mockServiceWorker.js",
+  ]),
 
   // TypeScript everywhere, with type information (typed linting).
   {

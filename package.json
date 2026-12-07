@@ -12,6 +12,7 @@
   "scripts": {
     "dev:api": "npm run dev -w @fieldops/api",
     "dev:web": "npm run dev -w @fieldops/web",
+    "dev:web:mock": "npm run dev:mock -w @fieldops/web",
     "build": "npm run build --workspaces --if-present",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

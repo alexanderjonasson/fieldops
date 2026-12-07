@@ -3,3 +3,4 @@ package-lock.json
 **/coverage/
 **/generated/
 **/migrations/
+apps/web/public/mockServiceWorker.js
