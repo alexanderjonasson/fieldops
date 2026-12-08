@@ -1,12 +1,21 @@
 import type {
+  AssignWorkOrderInput,
   createWorkOrderInputSchema,
   Paginated,
+  TransitionWorkOrderInput,
   WorkOrder,
   WorkOrderListQuery,
   WorkOrderSummary,
 } from "@fieldops/shared";
+import { nextStatus } from "@fieldops/shared";
 import type { z } from "zod";
-import { forbidden, validationFailed } from "../../lib/errors";
+import {
+  forbidden,
+  invalidTransition,
+  notFound,
+  validationFailed,
+  versionConflict,
+} from "../../lib/errors";
 import type { Actor } from "../../middleware/authenticate";
 import { assertCan } from "../auth/permissions";
 import {
@@ -35,6 +44,9 @@ export const toSummary = (row: WorkOrderRow): WorkOrderSummary => ({
   createdAt: row.createdAt.toISOString(),
 });
 
+// Reassigning keeps the status; finished or cancelled orders cannot be reassigned.
+const reassignable = new Set(["ASSIGNED", "IN_PROGRESS", "WAITING_FOR_PARTS"]);
+
 export const toWorkOrder = (row: WorkOrderRow): WorkOrder => ({
   ...toSummary(row),
   description: row.description,
@@ -60,7 +72,86 @@ export const createWorkOrderService = (repository: WorkOrderRepository) => {
     }
   };
 
+  /** The order if the actor may see it, at the version they read. */
+  const load = async (actor: Actor, id: string, version: number) => {
+    const scope = scopeFor(actor);
+    const row = scope ? await repository.findById(scope, id) : null;
+    if (!row) throw notFound("Work order");
+    if (row.version !== version) throw versionConflict();
+    return row;
+  };
+
   return {
+    async get(actor: Actor, id: string): Promise<WorkOrder> {
+      assertCan(actor.role, { workOrder: ["read"] });
+      const scope = scopeFor(actor);
+      const row = scope ? await repository.findById(scope, id) : null;
+      if (!row) throw notFound("Work order");
+      return toWorkOrder(row);
+    },
+
+    async assign(actor: Actor, id: string, input: AssignWorkOrderInput): Promise<WorkOrder> {
+      assertCan(actor.role, { workOrder: ["assign"] });
+      const row = await load(actor, id, input.version);
+
+      const toStatus =
+        row.status === "NEW"
+          ? nextStatus("NEW", "assign", { role: actor.role, isAssignee: false })
+          : reassignable.has(row.status)
+            ? row.status
+            : null;
+      if (!toStatus) throw invalidTransition(`A ${row.status} work order cannot be assigned.`);
+
+      if (!(await repository.isTechnician(actor.organizationId, input.assigneeId))) {
+        throw validationFailed([
+          { path: "assigneeId", message: "Choose a technician in your organization" },
+        ]);
+      }
+
+      const updated = await repository.update(
+        actor.organizationId,
+        id,
+        input.version,
+        { status: toStatus, assigneeId: input.assigneeId },
+        {
+          actorId: actor.userId,
+          type: "ASSIGNED",
+          fromStatus: row.status,
+          toStatus,
+          assigneeId: input.assigneeId,
+        },
+      );
+      if (!updated) throw versionConflict();
+      return toWorkOrder(updated);
+    },
+
+    async transition(
+      actor: Actor,
+      id: string,
+      input: TransitionWorkOrderInput,
+    ): Promise<WorkOrder> {
+      assertCan(actor.role, { workOrder: ["transition"] });
+      const row = await load(actor, id, input.version);
+
+      const toStatus = nextStatus(row.status, input.action, {
+        role: actor.role,
+        isAssignee: row.assigneeId === actor.userId,
+      });
+      if (!toStatus) {
+        throw invalidTransition(`"${input.action}" is not allowed on a ${row.status} work order.`);
+      }
+
+      const updated = await repository.update(
+        actor.organizationId,
+        id,
+        input.version,
+        { status: toStatus, ...(toStatus === "COMPLETED" ? { completedAt: new Date() } : {}) },
+        { actorId: actor.userId, type: "STATUS_CHANGED", fromStatus: row.status, toStatus },
+      );
+      if (!updated) throw versionConflict();
+      return toWorkOrder(updated);
+    },
+
     async list(actor: Actor, query: WorkOrderListQuery): Promise<Paginated<WorkOrderSummary>> {
       assertCan(actor.role, { workOrder: ["read"] });
       const { page, pageSize } = query;

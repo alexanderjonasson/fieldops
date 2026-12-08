@@ -1,5 +1,10 @@
 import type { WorkOrderListQuery } from "@fieldops/shared";
-import type { Prisma, WorkOrderPriority } from "../../generated/prisma/client";
+import type {
+  Prisma,
+  WorkOrderEventType,
+  WorkOrderPriority,
+  WorkOrderStatus,
+} from "../../generated/prisma/client";
 import { prisma } from "../../db/client";
 
 /**
@@ -13,6 +18,20 @@ export type WorkOrderListFilter = Pick<WorkOrderListQuery, "status" | "q" | "sor
   customerId?: string | undefined;
   skip: number;
   take: number;
+};
+
+export type WorkOrderChange = {
+  status: WorkOrderStatus;
+  assigneeId?: string;
+  completedAt?: Date;
+};
+
+export type WorkOrderEventInput = {
+  actorId: string;
+  type: WorkOrderEventType;
+  fromStatus: WorkOrderStatus;
+  toStatus: WorkOrderStatus;
+  assigneeId?: string;
 };
 
 export type NewWorkOrder = {
@@ -80,6 +99,40 @@ export const workOrderRepository = {
       prisma.workOrder.count({ where }),
     ]);
     return { items, total };
+  },
+
+  findById(scope: WorkOrderScope, id: string): Promise<WorkOrderRow | null> {
+    return prisma.workOrder.findFirst({ where: { ...scoped(scope), id }, include: summaryInclude });
+  },
+
+  async isTechnician(organizationId: string, userId: string): Promise<boolean> {
+    const member = await prisma.member.findUnique({
+      where: { organizationId_userId: { organizationId, userId } },
+      select: { role: true },
+    });
+    return member?.role === "technician";
+  },
+
+  /**
+   * Applies a change only if the order still has `version` (ADR-010), bumps the version and logs
+   * the event, all in one transaction. Returns null when someone else changed the order first.
+   */
+  update(
+    organizationId: string,
+    id: string,
+    version: number,
+    change: WorkOrderChange,
+    event: WorkOrderEventInput,
+  ): Promise<WorkOrderRow | null> {
+    return prisma.$transaction(async (tx) => {
+      const { count } = await tx.workOrder.updateMany({
+        where: { id, organizationId, version },
+        data: { ...change, version: { increment: 1 } },
+      });
+      if (count === 0) return null;
+      await tx.workOrderEvent.create({ data: { ...event, organizationId, workOrderId: id } });
+      return tx.workOrder.findUniqueOrThrow({ where: { id }, include: summaryInclude });
+    });
   },
 
   findCustomer(organizationId: string, customerId: string) {
