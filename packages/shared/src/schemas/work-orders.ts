@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { workOrderActionSchema } from "../work-order-status";
 import { idSchema, isoDateTimeSchema, paginated, paginationQuerySchema } from "./common";
 
 export const workOrderStatusSchema = z.enum([
@@ -61,10 +62,55 @@ export const workOrderSortSchema = z.enum(["createdAt", "-createdAt", "number", 
 
 export const workOrderListQuerySchema = paginationQuerySchema.extend({
   status: workOrderStatusSchema.optional(),
-  /** A member id, or "me" for the signed-in user. */
+  /** A user id, or "me" for the signed-in user. */
   assigneeId: idSchema.optional(),
   customerId: idSchema.optional(),
   q: z.string().trim().min(1).optional(),
   sort: workOrderSortSchema.default("-createdAt"),
 });
 export type WorkOrderListQuery = z.infer<typeof workOrderListQuerySchema>;
+
+/** The version the client read: a stale one is rejected with 409 VERSION_CONFLICT (ADR-010). */
+const versionSchema = z.number().int().min(0);
+
+/**
+ * POST /work-orders/:id/assign. Assigns, or reassigns, a technician. A NEW order becomes
+ * ASSIGNED; an order already in progress keeps its status.
+ */
+export const assignWorkOrderInputSchema = z.object({
+  /** User id of a technician in the same organization. */
+  assigneeId: idSchema,
+  version: versionSchema,
+});
+export type AssignWorkOrderInput = z.infer<typeof assignWorkOrderInputSchema>;
+
+/**
+ * POST /work-orders/:id/transitions. Every status change except assignment, which has its own
+ * endpoint because it also needs a technician. Allowed actions come from the status machine.
+ */
+export const transitionWorkOrderInputSchema = z.object({
+  action: workOrderActionSchema.exclude(["assign"]),
+  version: versionSchema,
+});
+export type TransitionWorkOrderInput = z.infer<typeof transitionWorkOrderInputSchema>;
+
+export const workOrderEventTypeSchema = z.enum(["CREATED", "ASSIGNED", "STATUS_CHANGED"]);
+export type WorkOrderEventType = z.infer<typeof workOrderEventTypeSchema>;
+
+/** One entry in a work order's timeline. */
+export const workOrderEventSchema = z.object({
+  id: idSchema,
+  type: workOrderEventTypeSchema,
+  /** Who did it. */
+  actor: ref,
+  /** Status before the event; null when the order was created. */
+  fromStatus: workOrderStatusSchema.nullable(),
+  toStatus: workOrderStatusSchema.nullable(),
+  /** ASSIGNED: the technician it was assigned to; null for other types or a deleted user. */
+  assignee: ref.nullable(),
+  createdAt: isoDateTimeSchema,
+});
+export type WorkOrderEvent = z.infer<typeof workOrderEventSchema>;
+
+/** GET /work-orders/:id/events, newest first. */
+export const workOrderEventsSchema = z.object({ items: z.array(workOrderEventSchema) });

@@ -53,5 +53,8 @@ export const forbidden = (detail?: string) =>
 /** Also for resources in another organization: they do not exist for this actor (ADR-008). */
 export const notFound = (what = "Resource") => new DomainError("NOT_FOUND", `${what} not found`);
 
+export const invalidTransition = (detail: string) =>
+  new DomainError("INVALID_TRANSITION", "This status change is not allowed", { detail });
+
 export const versionConflict = () =>
   new DomainError("VERSION_CONFLICT", "Someone else changed this. Reload and try again.");

@@ -5,17 +5,33 @@ import type {
   Paginated,
   UpdateCustomerInput,
   WorkOrder,
+  WorkOrderEvent,
   WorkOrderSummary,
 } from "@fieldops/shared";
 import {
+  assignWorkOrderInputSchema,
+  createChecklistItemInputSchema,
+  updateChecklistItemInputSchema,
   createCustomerInputSchema,
+  createTimeEntryInputSchema,
   createWorkOrderInputSchema,
   customerListQuerySchema,
+  memberListQuerySchema,
+  nextStatus,
+  transitionWorkOrderInputSchema,
   updateCustomerInputSchema,
   workOrderListQuerySchema,
 } from "@fieldops/shared";
 import { http, HttpResponse } from "msw";
-import { customers, me, workOrders } from "./data";
+import {
+  checklists,
+  customers,
+  me,
+  members,
+  timeEntries,
+  workOrderEvents,
+  workOrders,
+} from "./data";
 
 const page = <T>(items: T[], pageNumber: number, pageSize: number): Paginated<T> => ({
   items: items.slice((pageNumber - 1) * pageSize, pageNumber * pageSize),
@@ -47,6 +63,27 @@ const validationFailed = (errors: FieldError[]) =>
   problem(400, "Validation failed", "VALIDATION_FAILED", errors);
 
 const customerNotFound = () => problem(404, "Customer not found", "NOT_FOUND");
+const workOrderNotFound = () => problem(404, "Work order not found", "NOT_FOUND");
+const versionConflict = () =>
+  problem(409, "The work order was changed by someone else", "VERSION_CONFLICT");
+
+/** Applies a change like the API: bumps the version and adds an event to the timeline. */
+const saveChange = (
+  order: WorkOrder,
+  change: Partial<WorkOrder>,
+  event: Pick<WorkOrderEvent, "type" | "toStatus" | "assignee">,
+) => {
+  const fromStatus = order.status;
+  Object.assign(order, change, { version: order.version + 1 });
+  workOrderEvents.get(order.id)?.unshift({
+    id: crypto.randomUUID(),
+    actor: { id: me.user.id, name: me.user.name },
+    fromStatus,
+    createdAt: new Date().toISOString(),
+    ...event,
+  });
+  return HttpResponse.json(order);
+};
 
 const toFieldErrors = (issues: readonly { path: PropertyKey[]; message: string }[]) =>
   issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
@@ -158,5 +195,139 @@ export const handlers = [
     };
     workOrders.unshift(order);
     return HttpResponse.json(order, { status: 201 });
+  }),
+
+  http.get("*/api/v1/work-orders/:id", ({ params }) => {
+    const order = workOrders.find((o) => o.id === params.id);
+    return order ? HttpResponse.json(order) : workOrderNotFound();
+  }),
+
+  http.get("*/api/v1/work-orders/:id/events", ({ params }) => {
+    const events = workOrderEvents.get(String(params.id));
+    return events ? HttpResponse.json({ items: events }) : workOrderNotFound();
+  }),
+
+  http.post("*/api/v1/work-orders/:id/assign", async ({ params, request }) => {
+    const input = assignWorkOrderInputSchema.parse(await request.json());
+    const order = workOrders.find((o) => o.id === params.id);
+    if (!order) return workOrderNotFound();
+    if (order.version !== input.version) return versionConflict();
+    const technician = members.find(
+      (m) => m.userId === input.assigneeId && m.role === "technician",
+    );
+    if (!technician) {
+      return validationFailed([
+        { path: "assigneeId", message: "Choose a technician in your organization" },
+      ]);
+    }
+    const assignee = { id: technician.userId, name: technician.name };
+    const status = order.status === "NEW" ? "ASSIGNED" : order.status;
+    return saveChange(
+      order,
+      { status, assignee },
+      { type: "ASSIGNED", toStatus: status, assignee },
+    );
+  }),
+
+  http.post("*/api/v1/work-orders/:id/transitions", async ({ params, request }) => {
+    const input = transitionWorkOrderInputSchema.parse(await request.json());
+    const order = workOrders.find((o) => o.id === params.id);
+    if (!order) return workOrderNotFound();
+    if (order.version !== input.version) return versionConflict();
+    const status = nextStatus(order.status, input.action, {
+      role: me.role,
+      isAssignee: order.assignee?.id === me.user.id,
+    });
+    if (!status) return problem(409, "This status change is not allowed", "INVALID_TRANSITION");
+    if (status === "COMPLETED" && checklists.get(order.id)?.some((item) => !item.done)) {
+      return problem(409, "Finish the checklist first", "INVALID_TRANSITION");
+    }
+    return saveChange(
+      order,
+      { status, ...(status === "COMPLETED" ? { completedAt: new Date().toISOString() } : {}) },
+      { type: "STATUS_CHANGED", toStatus: status, assignee: null },
+    );
+  }),
+
+  http.get("*/api/v1/work-orders/:id/checklist", ({ params }) => {
+    if (!workOrders.some((o) => o.id === params.id)) return workOrderNotFound();
+    return HttpResponse.json({ items: checklists.get(String(params.id)) ?? [] });
+  }),
+
+  http.post("*/api/v1/work-orders/:id/checklist", async ({ params, request }) => {
+    const { label } = createChecklistItemInputSchema.parse(await request.json());
+    const item = { id: crypto.randomUUID(), label, done: false, doneBy: null, doneAt: null };
+    const id = String(params.id);
+    checklists.set(id, [...(checklists.get(id) ?? []), item]);
+    return HttpResponse.json(item, { status: 201 });
+  }),
+
+  http.patch("*/api/v1/work-orders/:id/checklist/:itemId", async ({ params, request }) => {
+    const input = updateChecklistItemInputSchema.parse(await request.json());
+    const item = checklists.get(String(params.id))?.find((i) => i.id === params.itemId);
+    if (!item) return problem(404, "Checklist item not found", "NOT_FOUND");
+    if (input.label !== undefined) item.label = input.label;
+    if (input.done !== undefined && input.done !== item.done) {
+      Object.assign(
+        item,
+        input.done
+          ? {
+              done: true,
+              doneBy: { id: me.user.id, name: me.user.name },
+              doneAt: new Date().toISOString(),
+            }
+          : { done: false, doneBy: null, doneAt: null },
+      );
+    }
+    return HttpResponse.json(item);
+  }),
+
+  http.delete("*/api/v1/work-orders/:id/checklist/:itemId", ({ params }) => {
+    const id = String(params.id);
+    checklists.set(
+      id,
+      (checklists.get(id) ?? []).filter((item) => item.id !== params.itemId),
+    );
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/v1/work-orders/:id/time-entries", ({ params }) => {
+    if (!workOrders.some((o) => o.id === params.id)) return workOrderNotFound();
+    const items = timeEntries.get(String(params.id)) ?? [];
+    const totalMinutes = items.reduce((sum, entry) => sum + entry.minutes, 0);
+    return HttpResponse.json({ items, totalMinutes });
+  }),
+
+  http.post("*/api/v1/work-orders/:id/time-entries", async ({ params, request }) => {
+    const parsed = createTimeEntryInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    const id = String(params.id);
+    const entry = {
+      id: crypto.randomUUID(),
+      minutes: parsed.data.minutes,
+      workedOn: parsed.data.workedOn ?? new Date().toISOString().slice(0, 10),
+      note: parsed.data.note,
+      user: { id: me.user.id, name: me.user.name },
+      createdAt: new Date().toISOString(),
+    };
+    const items = [entry, ...(timeEntries.get(id) ?? [])];
+    items.sort((a, b) => b.workedOn.localeCompare(a.workedOn));
+    timeEntries.set(id, items);
+    return HttpResponse.json(entry, { status: 201 });
+  }),
+
+  http.delete("*/api/v1/work-orders/:id/time-entries/:entryId", ({ params }) => {
+    const id = String(params.id);
+    timeEntries.set(
+      id,
+      (timeEntries.get(id) ?? []).filter((entry) => entry.id !== params.entryId),
+    );
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/v1/members", ({ request }) => {
+    const query = memberListQuerySchema.parse(queryOf(request));
+    const matches = members.filter((member) => !query.role || member.role === query.role);
+    return HttpResponse.json(page(matches, query.page, query.pageSize));
   }),
 ];
