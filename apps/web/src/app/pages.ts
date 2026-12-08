@@ -14,6 +14,17 @@ export const CreateWorkOrderPage = lazy(() =>
     default: m.CreateWorkOrderPage,
   })),
 );
+export const MachineDetailPage = lazy(() =>
+  import("@/features/machines/machine-detail-page").then((m) => ({
+    default: m.MachineDetailPage,
+  })),
+);
+export const MachineFormSheet = lazy(() =>
+  import("@/features/machines/machine-form-sheet").then((m) => ({ default: m.MachineFormSheet })),
+);
+export const MachineListPage = lazy(() =>
+  import("@/features/machines/machine-list-page").then((m) => ({ default: m.MachineListPage })),
+);
 export const MyOrdersPage = lazy(() =>
   import("@/features/work-orders/my-orders-page").then((m) => ({ default: m.MyOrdersPage })),
 );

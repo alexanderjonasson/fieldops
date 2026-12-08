@@ -2,7 +2,7 @@ import type { CreateWorkOrderInput } from "@fieldops/shared";
 import { createWorkOrderInputSchema, workOrderPrioritySchema } from "@fieldops/shared";
 import type { FormEvent, ReactNode } from "react";
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { FieldErrors } from "@/features/auth/field-errors";
 import { focusFirstError, toFieldErrors } from "@/features/auth/field-errors";
 import { FormAlert } from "@/features/auth/form-alert";
+import { useMachineOptions } from "@/features/machines/api";
 import { ApiError } from "@/shared/api/api-error";
 import { FormField } from "@/shared/ui/form-field";
 import { PageHeader } from "@/shared/ui/page";
@@ -27,6 +28,7 @@ const readForm = (form: HTMLFormElement): Record<string, unknown> => {
   const scheduledFor = text("scheduledFor");
   return {
     customerId: text("customerId") || undefined,
+    machineId: text("machineId") || undefined,
     title: text("title"),
     description: text("description"),
     priority: text("priority"),
@@ -39,6 +41,12 @@ const readForm = (form: HTMLFormElement): Record<string, unknown> => {
 export function CreateWorkOrderPage() {
   const navigate = useNavigate();
   const customers = useCustomerOptions();
+  // From a machine page: /orders/new?customerId=…&machineId=… fills both in.
+  const [searchParams] = useSearchParams();
+  const initialCustomerId = searchParams.get("customerId") ?? "";
+  const initialMachineId = searchParams.get("machineId") ?? "";
+  const [customerId, setCustomerId] = useState(initialCustomerId);
+  const machines = useMachineOptions(customerId);
   const createOrder = useCreateWorkOrder();
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldErrors<CreateWorkOrderInput>>({});
@@ -87,7 +95,8 @@ export function CreateWorkOrderPage() {
             id="customerId"
             name="customerId"
             className="w-full"
-            defaultValue=""
+            value={customerId}
+            onChange={(event) => setCustomerId(event.target.value)}
             disabled={!customers.isSuccess}
             aria-invalid={Boolean(errors.customerId)}
             aria-describedby={describedBy("customerId", errors.customerId, customers.isError)}
@@ -120,7 +129,37 @@ export function CreateWorkOrderPage() {
           ) : null}
         </Field>
 
-        {/* shortcut: no machine picker yet (the API takes machineId since FO-034), replaced in FO-035 */}
+        <Field name="machineId" label="Machine (optional)" error={errors.machineId}>
+          {/* key: a new customer starts with no machine; remount once options arrive so defaultValue applies */}
+          <NativeSelect
+            key={`${customerId}:${machines.isSuccess}`}
+            id="machineId"
+            name="machineId"
+            className="w-full"
+            defaultValue={customerId === initialCustomerId ? initialMachineId : ""}
+            disabled={!machines.isSuccess}
+            aria-invalid={Boolean(errors.machineId)}
+            aria-describedby={describedBy("machineId", errors.machineId, true)}
+          >
+            <NativeSelectOption value="">
+              {machines.isLoading ? "Loading machines…" : "No machine"}
+            </NativeSelectOption>
+            {machines.data?.map((machine) => (
+              <NativeSelectOption key={machine.id} value={machine.id}>
+                {machine.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <p id="machineId-hint" className="text-sm text-muted-foreground">
+            {customerId === ""
+              ? "Choose a customer first."
+              : machines.isError
+                ? "Machines could not be loaded."
+                : machines.data?.length === 0
+                  ? "This customer has no machines."
+                  : "The machine the order is about, if any."}
+          </p>
+        </Field>
 
         <FormField id="title" name="title" label="Title" maxLength={200} error={errors.title} />
 
