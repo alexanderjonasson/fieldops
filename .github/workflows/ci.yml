@@ -49,6 +49,29 @@ jobs:
       - run: npm test
       - run: npm run test:integration
 
+  e2e:
+    name: E2E (sign-up to work order)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The same Postgres as local development (compose.yaml). The E2E run creates its own database.
+      - run: npm run db:up
+      - run: npx -w @fieldops/e2e playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 7
+
   pr-title:
     name: PR title follows Conventional Commits
     if: github.event_name == 'pull_request'
