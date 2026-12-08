@@ -7,7 +7,9 @@ import {
 import { problemDetailsSchema } from "./problem";
 import { memberListQuerySchema } from "./members";
 import {
+  assignWorkOrderInputSchema,
   createWorkOrderInputSchema,
+  transitionWorkOrderInputSchema,
   workOrderEventsSchema,
   workOrderListQuerySchema,
 } from "./work-orders";
@@ -78,6 +80,25 @@ describe("problem details", () => {
       errors: [{ path: "title", message: "Title is required" }],
     };
     expect(problemDetailsSchema.parse(problem)).toEqual(problem);
+  });
+});
+
+describe("assignment and transition inputs", () => {
+  it("require a version", () => {
+    expect(assignWorkOrderInputSchema.safeParse({ assigneeId: "u-1" }).success).toBe(false);
+    expect(transitionWorkOrderInputSchema.safeParse({ action: "start", version: -1 }).success).toBe(
+      false,
+    );
+  });
+
+  it("leaves assignment to its own endpoint", () => {
+    expect(transitionWorkOrderInputSchema.safeParse({ action: "assign", version: 0 }).success).toBe(
+      false,
+    );
+    expect(transitionWorkOrderInputSchema.parse({ action: "complete", version: 3 })).toEqual({
+      action: "complete",
+      version: 3,
+    });
   });
 });
 

@@ -48,6 +48,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:integration
+      # Initial JavaScript under 250 KB gzip (FO-058).
+      - run: npm run build -w @fieldops/web
+      - run: npm run check:bundle
 
   pr-title:
     name: PR title follows Conventional Commits
