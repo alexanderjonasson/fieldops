@@ -32,6 +32,10 @@ model User {
   memberships Member[]
   invitations Invitation[] @relation("InvitationInviter")
 
+  createdWorkOrders  WorkOrder[]      @relation("WorkOrderCreatedBy")
+  assignedWorkOrders WorkOrder[]      @relation("WorkOrderAssignee")
+  workOrderEvents    WorkOrderEvent[]
+
   @@map("users")
 }
 
@@ -99,9 +103,12 @@ model Organization {
   metadata  String?
   createdAt DateTime @default(now())
 
-  members     Member[]
-  invitations Invitation[]
-  customers   Customer[]
+  members         Member[]
+  invitations     Invitation[]
+  customers       Customer[]
+  workOrders      WorkOrder[]
+  workOrderEvents WorkOrderEvent[]
+  counter         OrgCounter?
 
   @@map("organizations")
 }
@@ -158,7 +165,100 @@ model Customer {
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workOrders   WorkOrder[]
 
   @@index([organizationId, name])
   @@map("customers")
+}
+
+// Values match the contract enums in @fieldops/shared (work-orders.ts).
+enum WorkOrderStatus {
+  NEW
+  ASSIGNED
+  IN_PROGRESS
+  WAITING_FOR_PARTS
+  COMPLETED
+  INVOICED
+  CANCELLED
+}
+
+enum WorkOrderPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum WorkOrderSource {
+  INTERNAL
+  CUSTOMER
+}
+
+model WorkOrder {
+  id             String            @id @default(uuid())
+  organizationId String            @map("organization_id")
+  // Shown as "WO-1001". Taken from OrgCounter, unique per organization.
+  number         Int
+  customerId     String            @map("customer_id")
+  // shortcut: no machine relation until the machines table lands in FO-034
+  assigneeId     String?           @map("assignee_id")
+  createdById    String            @map("created_by_id")
+  title          String
+  description    String            @default("")
+  status         WorkOrderStatus   @default(NEW)
+  priority       WorkOrderPriority @default(NORMAL)
+  source         WorkOrderSource   @default(INTERNAL)
+  scheduledFor   DateTime?         @map("scheduled_for")
+  completedAt    DateTime?         @map("completed_at")
+  // Optimistic concurrency (ADR-010): every update checks and bumps it.
+  version        Int               @default(0)
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer         @relation(fields: [customerId], references: [id], onDelete: NoAction)
+  assignee     User?            @relation("WorkOrderAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy    User             @relation("WorkOrderCreatedBy", fields: [createdById], references: [id], onDelete: NoAction)
+  events       WorkOrderEvent[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@index([organizationId, assigneeId])
+  @@index([customerId])
+  @@map("work_orders")
+}
+
+enum WorkOrderEventType {
+  CREATED
+}
+
+// Append-only timeline of a work order (FO-033). Never updated or deleted on its own.
+model WorkOrderEvent {
+  id             String             @id @default(uuid())
+  organizationId String             @map("organization_id")
+  workOrderId    String             @map("work_order_id")
+  actorId        String             @map("actor_id")
+  type           WorkOrderEventType
+  fromStatus     WorkOrderStatus?   @map("from_status")
+  toStatus       WorkOrderStatus?   @map("to_status")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workOrder    WorkOrder    @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  actor        User         @relation(fields: [actorId], references: [id], onDelete: NoAction)
+
+  @@index([workOrderId, createdAt])
+  @@map("work_order_events")
+}
+
+// Next readable work order number per organization. Bumped with an atomic upsert, so two
+// orders created at the same time can never get the same number.
+model OrgCounter {
+  organizationId      String @id @map("organization_id")
+  nextWorkOrderNumber Int    @default(1001) @map("next_work_order_number")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("org_counters")
 }

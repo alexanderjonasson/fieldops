@@ -1,0 +1,119 @@
+import type { WorkOrderListQuery } from "@fieldops/shared";
+import type { Prisma, WorkOrderPriority } from "../../generated/prisma/client";
+import { prisma } from "../../db/client";
+
+/**
+ * Which work orders a query may touch. Always carries the actor's organization (ADR-008);
+ * `assigneeId` narrows it for technicians, `customerId` for customer users.
+ */
+export type WorkOrderScope = { organizationId: string; assigneeId?: string; customerId?: string };
+
+export type WorkOrderListFilter = Pick<WorkOrderListQuery, "status" | "q" | "sort"> & {
+  assigneeId?: string | undefined;
+  customerId?: string | undefined;
+  skip: number;
+  take: number;
+};
+
+export type NewWorkOrder = {
+  customerId: string;
+  createdById: string;
+  title: string;
+  description: string;
+  priority: WorkOrderPriority;
+  scheduledFor: Date | null;
+};
+
+const summaryInclude = {
+  customer: { select: { id: true, name: true } },
+  assignee: { select: { id: true, name: true } },
+} satisfies Prisma.WorkOrderInclude;
+
+export type WorkOrderRow = Prisma.WorkOrderGetPayload<{ include: typeof summaryInclude }>;
+
+const scoped = ({ organizationId, assigneeId, customerId }: WorkOrderScope) => ({
+  organizationId,
+  ...(assigneeId ? { assigneeId } : {}),
+  ...(customerId ? { customerId } : {}),
+});
+
+/** Title or customer name contains q; "1004" or "WO-1004" also matches the number. */
+const search = (q: string): Prisma.WorkOrderWhereInput => {
+  const number = /^(?:wo-?)?(\d{1,9})$/i.exec(q)?.[1];
+  return {
+    OR: [
+      { title: { contains: q, mode: "insensitive" } },
+      { customer: { name: { contains: q, mode: "insensitive" } } },
+      ...(number ? [{ number: Number(number) }] : []),
+    ],
+  };
+};
+
+const orderBy = (sort: WorkOrderListQuery["sort"]): Prisma.WorkOrderOrderByWithRelationInput[] => {
+  const direction = sort.startsWith("-") ? "desc" : "asc";
+  // number is unique per organization, so it also breaks ties between equal createdAt values.
+  return sort.endsWith("number")
+    ? [{ number: direction }]
+    : [{ createdAt: direction }, { number: direction }];
+};
+
+export const workOrderRepository = {
+  async list(scope: WorkOrderScope, filter: WorkOrderListFilter) {
+    // AND keeps the scope even when a filter names the same column (assignee, customer).
+    const where: Prisma.WorkOrderWhereInput = {
+      AND: [
+        scoped(scope),
+        filter.status ? { status: filter.status } : {},
+        filter.assigneeId ? { assigneeId: filter.assigneeId } : {},
+        filter.customerId ? { customerId: filter.customerId } : {},
+        filter.q ? search(filter.q) : {},
+      ],
+    };
+    const [items, total] = await prisma.$transaction([
+      prisma.workOrder.findMany({
+        where,
+        include: summaryInclude,
+        orderBy: orderBy(filter.sort),
+        skip: filter.skip,
+        take: filter.take,
+      }),
+      prisma.workOrder.count({ where }),
+    ]);
+    return { items, total };
+  },
+
+  findCustomer(organizationId: string, customerId: string) {
+    return prisma.customer.findFirst({
+      where: { organizationId, id: customerId },
+      select: { archivedAt: true },
+    });
+  },
+
+  /** Takes the next number, creates the order and its CREATED event in one transaction. */
+  create(organizationId: string, data: NewWorkOrder): Promise<WorkOrderRow> {
+    return prisma.$transaction(async (tx) => {
+      // One atomic upsert: the row lock serializes concurrent creates in the same organization.
+      const [counter] = await tx.$queryRaw<{ number: number }[]>`
+        INSERT INTO org_counters (organization_id, next_work_order_number)
+        VALUES (${organizationId}, 1002)
+        ON CONFLICT (organization_id)
+        DO UPDATE SET next_work_order_number = org_counters.next_work_order_number + 1
+        RETURNING next_work_order_number - 1 AS number`;
+      if (!counter) throw new Error("org_counters upsert returned no row");
+
+      return tx.workOrder.create({
+        data: {
+          ...data,
+          organizationId,
+          number: counter.number,
+          events: {
+            create: { organizationId, actorId: data.createdById, type: "CREATED", toStatus: "NEW" },
+          },
+        },
+        include: summaryInclude,
+      });
+    });
+  },
+};
+
+export type WorkOrderRepository = typeof workOrderRepository;
