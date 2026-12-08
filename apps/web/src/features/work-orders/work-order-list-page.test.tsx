@@ -36,6 +36,18 @@ describe("work order list", () => {
     expect(router.state.location.search).toBe("?status=IN_PROGRESS&sort=number");
   });
 
+  it("filters by technician", async () => {
+    const router = renderAt("/orders");
+    await tableRows();
+
+    await screen.findByRole("option", { name: "Ali K." });
+    await userEvent.selectOptions(screen.getByLabelText("Assignee"), "Ali K.");
+    expect(router.state.location.search).toBe("?assigneeId=u-ali");
+    const rows = await tableRows();
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => row.textContent?.includes("Ali K."))).toBe(true);
+  });
+
   it("reads filters from the URL, so a shared link shows the same list", async () => {
     renderAt("/orders?sort=number");
 
