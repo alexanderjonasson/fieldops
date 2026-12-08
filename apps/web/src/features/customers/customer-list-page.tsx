@@ -1,6 +1,6 @@
 import type { Customer, CustomerListQuery } from "@fieldops/shared";
 import { Plus, Search } from "lucide-react";
-import type { FormEvent, ReactNode } from "react";
+import { Suspense, type FormEvent, type ReactNode } from "react";
 import { Link, Outlet, useSearchParams } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,7 +92,10 @@ export function CustomerListPage() {
         onPage={(page) => setSearchParams(toSearchParams({ ...query, page }))}
       />
 
-      <Outlet />
+      {/* The edit panel loads as its own chunk: keep the list on screen meanwhile. */}
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
     </>
   );
 }

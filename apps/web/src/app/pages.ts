@@ -1,0 +1,29 @@
+import { lazy } from "react";
+
+// Signed-in pages load as their own chunks; sign-in and sign-up stay in the first download (FO-061).
+export const CustomerFormSheet = lazy(() =>
+  import("@/features/customers/customer-form-sheet").then((m) => ({
+    default: m.CustomerFormSheet,
+  })),
+);
+export const CustomerListPage = lazy(() =>
+  import("@/features/customers/customer-list-page").then((m) => ({ default: m.CustomerListPage })),
+);
+export const CreateWorkOrderPage = lazy(() =>
+  import("@/features/work-orders/create-work-order-page").then((m) => ({
+    default: m.CreateWorkOrderPage,
+  })),
+);
+export const MyOrdersPage = lazy(() =>
+  import("@/features/work-orders/my-orders-page").then((m) => ({ default: m.MyOrdersPage })),
+);
+export const WorkOrderDetailPage = lazy(() =>
+  import("@/features/work-orders/work-order-detail-page").then((m) => ({
+    default: m.WorkOrderDetailPage,
+  })),
+);
+export const WorkOrderListPage = lazy(() =>
+  import("@/features/work-orders/work-order-list-page").then((m) => ({
+    default: m.WorkOrderListPage,
+  })),
+);
