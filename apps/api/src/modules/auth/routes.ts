@@ -58,6 +58,12 @@ authRouter.get("/me", authenticate, async (req, res) => {
       select: { id: true, name: true, slug: true },
     }),
   ]);
-  const body: MeResponse = { user, organization, role: actor.role, customerId: actor.customerId };
+  const body: MeResponse = {
+    user,
+    // shortcut: no organization is a demo until the flag exists, replaced in FO-050
+    organization: { ...organization, isDemo: false },
+    role: actor.role,
+    customerId: actor.customerId,
+  };
   res.json(body);
 });

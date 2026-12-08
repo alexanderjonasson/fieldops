@@ -12,7 +12,12 @@ import type {
 
 export const me: MeResponse = {
   user: { id: "u-maria", name: "Maria Dispatcher", email: "maria@example.test" },
-  organization: { id: "org-1", name: "Nordic Service AB", slug: "nordic-service-ab" },
+  organization: {
+    id: "org-1",
+    name: "Nordic Service AB",
+    slug: "nordic-service-ab",
+    isDemo: false,
+  },
   role: "dispatcher",
   customerId: null,
 };

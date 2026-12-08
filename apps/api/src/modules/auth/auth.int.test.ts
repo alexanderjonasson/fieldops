@@ -67,7 +67,7 @@ describe("GET /api/v1/me", () => {
 
     expect(response.body).toMatchObject({
       role: "dispatcher",
-      organization: { id: owner.organizationId, name: "Org A" },
+      organization: { id: owner.organizationId, name: "Org A", isDemo: false },
     });
   });
 
