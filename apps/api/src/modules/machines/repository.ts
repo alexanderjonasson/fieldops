@@ -1,5 +1,6 @@
 import { Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../db/client";
+import { containsText } from "../../lib/search";
 
 /**
  * Which machines a query may touch. Always carries the actor's organization (ADR-008);
@@ -50,7 +51,7 @@ const scoped = ({ organizationId, customerId }: MachineScope): Prisma.MachineWhe
 
 const search = (q: string): Prisma.MachineWhereInput => ({
   OR: (["name", "model", "serialNumber"] as const).map((field) => ({
-    [field]: { contains: q, mode: "insensitive" },
+    [field]: containsText(q),
   })),
 });
 
