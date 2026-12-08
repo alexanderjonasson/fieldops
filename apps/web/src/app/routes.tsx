@@ -1,17 +1,20 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { RouteObject } from "react-router";
 import { AuthLayout } from "@/features/auth/auth-layout";
 import { SignInPage } from "@/features/auth/sign-in-page";
 import { SignUpPage } from "@/features/auth/sign-up-page";
-import { PlaceholderPage } from "@/shared/ui/page";
+import { PageLoading, PlaceholderPage } from "@/shared/ui/page";
 import { navItems, staff } from "./navigation";
 import {
+  AcceptInvitationPage,
   CreateWorkOrderPage,
   CustomerFormSheet,
   CustomerListPage,
   MachineDetailPage,
   MachineFormSheet,
   MachineListPage,
+  InviteSheet,
+  MembersPage,
   MyOrdersPage,
   WorkOrderDetailPage,
   WorkOrderListPage,
@@ -24,6 +27,7 @@ const pages: Record<string, ReactNode> = {
   "/customers": <CustomerListPage />,
   "/machines": <MachineListPage />,
   "/my-orders": <MyOrdersPage />,
+  "/members": <MembersPage />,
 };
 
 // Child routes rendered in a page's <Outlet />, such as a panel over a list.
@@ -33,11 +37,11 @@ const pageChildren: Record<string, RouteObject[]> = {
     { path: ":id/edit", element: <CustomerFormSheet /> },
   ],
   "/machines": [{ path: "new", element: <MachineFormSheet /> }],
+  "/members": [{ path: "invite", element: <InviteSheet /> }],
 };
 
 // Which task builds each remaining page. Move it to `pages` when that task lands.
 const pageTask: Record<string, string> = {
-  "/members": "FO-036",
   "/portal": "FO-046",
   "/portal/orders": "FO-046",
 };
@@ -50,6 +54,15 @@ export const routes: RouteObject[] = [
       { path: "/sign-in", element: <SignInPage /> },
       { path: "/sign-up", element: <SignUpPage /> },
     ],
+  },
+  // Public too, but a signed-in user stays: they may be joining another organization.
+  {
+    path: "/invite/:id",
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <AcceptInvitationPage />
+      </Suspense>
+    ),
   },
   {
     path: "/",
