@@ -84,6 +84,18 @@ describe("GET /api/v1/customers", () => {
     expect(byOrgNumber.items.map((c) => c.name)).toEqual(["Lakeside Gym"]);
   });
 
+  it("takes % and _ in the search literally (FO-070)", async () => {
+    const owner = await signUpOwner();
+    await createCustomer(owner, { name: "Nordic Bakery AB" });
+    await createCustomer(owner, { name: "100% Clean_AB" });
+
+    const names = async (q: string) =>
+      (await listCustomers(owner, `?q=${encodeURIComponent(q)}`)).items.map((c) => c.name);
+    expect(await names("%")).toEqual(["100% Clean_AB"]);
+    expect(await names("n_AB")).toEqual(["100% Clean_AB"]);
+    expect(await names("c%n")).toEqual([]);
+  });
+
   it("pages results sorted by name", async () => {
     const owner = await signUpOwner();
     for (const name of ["Delta", "Alpha", "Echo", "Charlie", "Bravo"]) {

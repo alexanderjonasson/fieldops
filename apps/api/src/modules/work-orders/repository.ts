@@ -6,6 +6,7 @@ import type {
   WorkOrderStatus,
 } from "../../generated/prisma/client";
 import { prisma } from "../../db/client";
+import { containsText } from "../../lib/search";
 
 /**
  * Which work orders a query may touch. Always carries the actor's organization (ADR-008);
@@ -63,8 +64,8 @@ const search = (q: string): Prisma.WorkOrderWhereInput => {
   const number = /^(?:wo-?)?(\d{1,9})$/i.exec(q)?.[1];
   return {
     OR: [
-      { title: { contains: q, mode: "insensitive" } },
-      { customer: { name: { contains: q, mode: "insensitive" } } },
+      { title: containsText(q) },
+      { customer: { name: containsText(q) } },
       ...(number ? [{ number: Number(number) }] : []),
     ],
   };
