@@ -2,10 +2,11 @@ import type { TimeEntry } from "@fieldops/shared";
 import { createTimeEntryInputSchema } from "@fieldops/shared";
 import { Plus, X } from "lucide-react";
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toFieldErrors, type FieldErrors } from "@/features/auth/field-errors";
+import { focusFirstError, toFieldErrors, type FieldErrors } from "@/features/auth/field-errors";
 import { FormAlert } from "@/features/auth/form-alert";
 import { ApiError } from "@/shared/api/api-error";
 import { FormField } from "@/shared/ui/form-field";
@@ -33,11 +34,19 @@ export function TimeSection({ workOrderId, userId, canLog }: TimeSectionProps) {
   const entries = useTimeEntries(workOrderId);
   const remove = useDeleteTimeEntry(workOrderId);
   const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // The button and the rows unmount, so focus moves on instead of falling back to the page (FO-054).
+  const closeForm = () => {
+    flushSync(() => setAdding(false));
+    addButton.current?.focus();
+  };
 
   return (
     <section aria-labelledby="time-heading" className="rounded-lg border p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="time-heading" className="font-semibold">
+        <h2 id="time-heading" ref={heading} tabIndex={-1} className="font-semibold outline-none">
           Time{" "}
           {entries.data ? (
             <span className="font-normal text-muted-foreground">
@@ -46,14 +55,14 @@ export function TimeSection({ workOrderId, userId, canLog }: TimeSectionProps) {
           ) : null}
         </h2>
         {canLog && !adding ? (
-          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+          <Button ref={addButton} variant="outline" size="sm" onClick={() => setAdding(true)}>
             <Plus aria-hidden="true" />
             Add time
           </Button>
         ) : null}
       </div>
 
-      {adding ? <LogTimeForm workOrderId={workOrderId} onDone={() => setAdding(false)} /> : null}
+      {adding ? <LogTimeForm workOrderId={workOrderId} onDone={closeForm} /> : null}
 
       {entries.isPending ? <Skeleton className="h-12 w-full" /> : null}
       {entries.isError ? (
@@ -73,7 +82,9 @@ export function TimeSection({ workOrderId, userId, canLog }: TimeSectionProps) {
               key={entry.id}
               entry={entry}
               canRemove={canLog && entry.user.id === userId}
-              onRemove={() => remove.mutate(entry.id)}
+              onRemove={() =>
+                remove.mutate(entry.id, { onSuccess: () => heading.current?.focus() })
+              }
             />
           ))}
         </ul>
@@ -122,7 +133,8 @@ function LogTimeForm({ workOrderId, onDone }: { workOrderId: string; onDone: () 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(undefined);
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const text = (name: string) => {
       const value = data.get(name);
       return typeof value === "string" ? value : "";
@@ -135,6 +147,7 @@ function LogTimeForm({ workOrderId, onDone }: { workOrderId: string; onDone: () 
     });
     if (!parsed.success) {
       setErrors(toFieldErrors(parsed.error.issues));
+      requestAnimationFrame(() => focusFirstError(form));
       return;
     }
     setErrors({});
@@ -143,6 +156,7 @@ function LogTimeForm({ workOrderId, onDone }: { workOrderId: string; onDone: () 
       onError: (failure) => {
         if (failure instanceof ApiError && failure.fieldErrors.length > 0) {
           setErrors(toFieldErrors(failure.fieldErrors));
+          requestAnimationFrame(() => focusFirstError(form));
         } else {
           setFormError(failure.message || "Could not log the time. Try again.");
         }
@@ -156,6 +170,7 @@ function LogTimeForm({ workOrderId, onDone }: { workOrderId: string; onDone: () 
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
           id="time-minutes"
+          autoFocus
           name="minutes"
           label="Minutes"
           type="number"

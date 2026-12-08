@@ -262,7 +262,7 @@ function OrderTable({ orders }: { orders: WorkOrderSummary[] }) {
               <td className="px-4 py-3 font-medium">
                 <Link
                   to={`/orders/${order.id}`}
-                  className="outline-none after:absolute after:inset-0 focus-visible:underline"
+                  className="outline-none after:absolute after:inset-0 focus-visible:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
                 >
                   {order.title}
                 </Link>
