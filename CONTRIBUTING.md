@@ -11,6 +11,7 @@ npm install
 cp .env.example .env        # then fill in BETTER_AUTH_SECRET (command in the file)
 npm run db:up
 npm run db:migrate
+npm run db:seed             # optional: realistic data, sign in as maria.holm@seed.fieldops.test
 npm run dev:api             # http://localhost:3000
 npm run dev:web             # http://localhost:5173
 ```

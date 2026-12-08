@@ -27,7 +27,8 @@
     "test:e2e": "npm run test:e2e -w @fieldops/e2e",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:migrate": "npm run db:migrate -w @fieldops/api"
+    "db:migrate": "npm run db:migrate -w @fieldops/api",
+    "db:seed": "npm run db:seed -w @fieldops/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
