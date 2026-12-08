@@ -34,7 +34,8 @@ model User {
 
   createdWorkOrders  WorkOrder[]      @relation("WorkOrderCreatedBy")
   assignedWorkOrders WorkOrder[]      @relation("WorkOrderAssignee")
-  workOrderEvents    WorkOrderEvent[]
+  workOrderEvents    WorkOrderEvent[] @relation("WorkOrderEventActor")
+  assignedInEvents   WorkOrderEvent[] @relation("WorkOrderEventAssignee")
 
   @@map("users")
 }
@@ -231,6 +232,8 @@ model WorkOrder {
 
 enum WorkOrderEventType {
   CREATED
+  ASSIGNED
+  STATUS_CHANGED
 }
 
 // Append-only timeline of a work order (FO-033). Never updated or deleted on its own.
@@ -242,11 +245,14 @@ model WorkOrderEvent {
   type           WorkOrderEventType
   fromStatus     WorkOrderStatus?   @map("from_status")
   toStatus       WorkOrderStatus?   @map("to_status")
+  // ASSIGNED: who the order was assigned to.
+  assigneeId     String?            @map("assignee_id")
   createdAt      DateTime           @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   workOrder    WorkOrder    @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
-  actor        User         @relation(fields: [actorId], references: [id], onDelete: NoAction)
+  actor        User         @relation("WorkOrderEventActor", fields: [actorId], references: [id], onDelete: NoAction)
+  assignee     User?        @relation("WorkOrderEventAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 
   @@index([workOrderId, createdAt])
   @@map("work_order_events")
