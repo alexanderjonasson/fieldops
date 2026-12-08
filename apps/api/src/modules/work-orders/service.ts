@@ -4,6 +4,7 @@ import type {
   Paginated,
   TransitionWorkOrderInput,
   WorkOrder,
+  WorkOrderEvent,
   WorkOrderListQuery,
   WorkOrderSummary,
 } from "@fieldops/shared";
@@ -81,13 +82,34 @@ export const createWorkOrderService = (repository: WorkOrderRepository) => {
     return row;
   };
 
+  /** The order if the actor may see it, at any version. */
+  const find = async (actor: Actor, id: string) => {
+    assertCan(actor.role, { workOrder: ["read"] });
+    const scope = scopeFor(actor);
+    const row = scope ? await repository.findById(scope, id) : null;
+    if (!row) throw notFound("Work order");
+    return row;
+  };
+
   return {
     async get(actor: Actor, id: string): Promise<WorkOrder> {
-      assertCan(actor.role, { workOrder: ["read"] });
-      const scope = scopeFor(actor);
-      const row = scope ? await repository.findById(scope, id) : null;
-      if (!row) throw notFound("Work order");
-      return toWorkOrder(row);
+      return toWorkOrder(await find(actor, id));
+    },
+
+    async events(actor: Actor, id: string): Promise<{ items: WorkOrderEvent[] }> {
+      await find(actor, id);
+      const events = await repository.listEvents(actor.organizationId, id);
+      return {
+        items: events.map((event) => ({
+          id: event.id,
+          type: event.type,
+          actor: event.actor,
+          fromStatus: event.fromStatus,
+          toStatus: event.toStatus,
+          assignee: event.assignee,
+          createdAt: event.createdAt.toISOString(),
+        })),
+      };
     },
 
     async assign(actor: Actor, id: string, input: AssignWorkOrderInput): Promise<WorkOrder> {

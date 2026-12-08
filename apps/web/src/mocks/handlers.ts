@@ -5,17 +5,22 @@ import type {
   Paginated,
   UpdateCustomerInput,
   WorkOrder,
+  WorkOrderEvent,
   WorkOrderSummary,
 } from "@fieldops/shared";
 import {
+  assignWorkOrderInputSchema,
   createCustomerInputSchema,
   createWorkOrderInputSchema,
   customerListQuerySchema,
+  memberListQuerySchema,
+  nextStatus,
+  transitionWorkOrderInputSchema,
   updateCustomerInputSchema,
   workOrderListQuerySchema,
 } from "@fieldops/shared";
 import { http, HttpResponse } from "msw";
-import { customers, me, workOrders } from "./data";
+import { customers, me, members, workOrderEvents, workOrders } from "./data";
 
 const page = <T>(items: T[], pageNumber: number, pageSize: number): Paginated<T> => ({
   items: items.slice((pageNumber - 1) * pageSize, pageNumber * pageSize),
@@ -47,6 +52,29 @@ const validationFailed = (errors: FieldError[]) =>
   problem(400, "Validation failed", "VALIDATION_FAILED", errors);
 
 const customerNotFound = () => problem(404, "Customer not found", "NOT_FOUND");
+const workOrderNotFound = () => problem(404, "Work order not found", "NOT_FOUND");
+const versionConflict = () =>
+  problem(409, "The work order was changed by someone else", "VERSION_CONFLICT");
+
+const actor = { id: me.user.id, name: me.user.name };
+
+/** Applies a change like the API: bumps the version and adds an event to the timeline. */
+const saveChange = (
+  order: WorkOrder,
+  change: Partial<WorkOrder>,
+  event: Pick<WorkOrderEvent, "type" | "toStatus" | "assignee">,
+) => {
+  const fromStatus = order.status;
+  Object.assign(order, change, { version: order.version + 1 });
+  workOrderEvents.get(order.id)?.unshift({
+    id: crypto.randomUUID(),
+    actor,
+    fromStatus,
+    createdAt: new Date().toISOString(),
+    ...event,
+  });
+  return HttpResponse.json(order);
+};
 
 const toFieldErrors = (issues: readonly { path: PropertyKey[]; message: string }[]) =>
   issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
@@ -158,5 +186,57 @@ export const handlers = [
     };
     workOrders.unshift(order);
     return HttpResponse.json(order, { status: 201 });
+  }),
+
+  http.get("*/api/v1/work-orders/:id", ({ params }) => {
+    const order = workOrders.find((o) => o.id === params.id);
+    return order ? HttpResponse.json(order) : workOrderNotFound();
+  }),
+
+  http.get("*/api/v1/work-orders/:id/events", ({ params }) => {
+    const events = workOrderEvents.get(String(params.id));
+    return events ? HttpResponse.json({ items: events }) : workOrderNotFound();
+  }),
+
+  http.post("*/api/v1/work-orders/:id/assign", async ({ params, request }) => {
+    const input = assignWorkOrderInputSchema.parse(await request.json());
+    const order = workOrders.find((o) => o.id === params.id);
+    if (!order) return workOrderNotFound();
+    if (order.version !== input.version) return versionConflict();
+    const technician = members.find(
+      (m) => m.userId === input.assigneeId && m.role === "technician",
+    );
+    if (!technician) {
+      return validationFailed([
+        { path: "assigneeId", message: "Choose a technician in your organization" },
+      ]);
+    }
+    const assignee = { id: technician.userId, name: technician.name };
+    const status = order.status === "NEW" ? "ASSIGNED" : order.status;
+    return saveChange(
+      order,
+      { status, assignee },
+      { type: "ASSIGNED", toStatus: status, assignee },
+    );
+  }),
+
+  http.post("*/api/v1/work-orders/:id/transitions", async ({ params, request }) => {
+    const input = transitionWorkOrderInputSchema.parse(await request.json());
+    const order = workOrders.find((o) => o.id === params.id);
+    if (!order) return workOrderNotFound();
+    if (order.version !== input.version) return versionConflict();
+    const status = nextStatus(order.status, input.action, { role: me.role, isAssignee: false });
+    if (!status) return problem(409, "This status change is not allowed", "INVALID_TRANSITION");
+    return saveChange(
+      order,
+      { status, ...(status === "COMPLETED" ? { completedAt: new Date().toISOString() } : {}) },
+      { type: "STATUS_CHANGED", toStatus: status, assignee: null },
+    );
+  }),
+
+  http.get("*/api/v1/members", ({ request }) => {
+    const query = memberListQuerySchema.parse(queryOf(request));
+    const matches = members.filter((member) => !query.role || member.role === query.role);
+    return HttpResponse.json(page(matches, query.page, query.pageSize));
   }),
 ];

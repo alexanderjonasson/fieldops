@@ -1,4 +1,4 @@
-import type { Customer, MeResponse, WorkOrderSummary } from "@fieldops/shared";
+import type { Customer, Member, MeResponse, WorkOrder, WorkOrderEvent } from "@fieldops/shared";
 
 export const me: MeResponse = {
   user: { id: "u-maria", name: "Maria Dispatcher", email: "maria@example.test" },
@@ -51,8 +51,27 @@ export const customers: Customer[] = [
 ];
 
 const ali = { id: "u-ali", name: "Ali K." };
+const sara = { id: "u-sara", name: "Sara L." };
 
-export const workOrders: WorkOrderSummary[] = [
+export const members: Member[] = [
+  {
+    id: "m-maria",
+    userId: me.user.id,
+    name: me.user.name,
+    email: me.user.email,
+    role: "dispatcher",
+  },
+  { id: "m-ali", userId: ali.id, name: ali.name, email: "ali@example.test", role: "technician" },
+  {
+    id: "m-sara",
+    userId: sara.id,
+    name: sara.name,
+    email: "sara@example.test",
+    role: "technician",
+  },
+];
+
+export const workOrders: WorkOrder[] = [
   {
     id: "wo-4",
     number: "WO-1004",
@@ -64,6 +83,10 @@ export const workOrders: WorkOrderSummary[] = [
     assignee: null,
     scheduledFor: null,
     createdAt: "2026-12-07T08:00:00.000Z",
+    description: "",
+    source: "INTERNAL",
+    version: 0,
+    completedAt: null,
   },
   {
     id: "wo-3",
@@ -73,9 +96,13 @@ export const workOrders: WorkOrderSummary[] = [
     priority: "NORMAL",
     customer: { id: "c-2", name: "Lund Café" },
     machine: { id: "m-2", name: "Espresso 1" },
-    assignee: { id: "u-sara", name: "Sara L." },
+    assignee: sara,
     scheduledFor: "2026-12-09T08:00:00.000Z",
     createdAt: "2026-12-06T08:00:00.000Z",
+    description: "",
+    source: "INTERNAL",
+    version: 0,
+    completedAt: null,
   },
   {
     id: "wo-2",
@@ -88,6 +115,10 @@ export const workOrders: WorkOrderSummary[] = [
     assignee: ali,
     scheduledFor: null,
     createdAt: "2026-12-05T08:00:00.000Z",
+    description: "",
+    source: "INTERNAL",
+    version: 0,
+    completedAt: null,
   },
   {
     id: "wo-1",
@@ -100,8 +131,32 @@ export const workOrders: WorkOrderSummary[] = [
     assignee: ali,
     scheduledFor: null,
     createdAt: "2026-12-03T08:00:00.000Z",
+    description: "",
+    source: "INTERNAL",
+    version: 0,
+    completedAt: null,
   },
 ];
+
+/** Timeline per order id, newest first. Seeded with a CREATED event for each order. */
+export const workOrderEvents = new Map<string, WorkOrderEvent[]>();
+const seedEvents = () => {
+  workOrderEvents.clear();
+  for (const order of workOrders) {
+    workOrderEvents.set(order.id, [
+      {
+        id: `e-${order.id}`,
+        type: "CREATED",
+        actor: { id: me.user.id, name: me.user.name },
+        fromStatus: null,
+        toStatus: "NEW",
+        assignee: null,
+        createdAt: order.createdAt,
+      },
+    ]);
+  }
+};
+seedEvents();
 
 const initial = { customers: structuredClone(customers), workOrders: structuredClone(workOrders) };
 
@@ -109,4 +164,5 @@ const initial = { customers: structuredClone(customers), workOrders: structuredC
 export const resetMockData = () => {
   customers.splice(0, customers.length, ...structuredClone(initial.customers));
   workOrders.splice(0, workOrders.length, ...structuredClone(initial.workOrders));
+  seedEvents();
 };
