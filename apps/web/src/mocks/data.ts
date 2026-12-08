@@ -158,10 +158,15 @@ const seedEvents = () => {
 };
 seedEvents();
 
-const initial = { customers: structuredClone(customers), workOrders: structuredClone(workOrders) };
+const initial = {
+  me: structuredClone(me),
+  customers: structuredClone(customers),
+  workOrders: structuredClone(workOrders),
+};
 
 /** Handlers change the lists in place (create, edit). Tests call this so each starts fresh. */
 export const resetMockData = () => {
+  Object.assign(me, structuredClone(initial.me));
   customers.splice(0, customers.length, ...structuredClone(initial.customers));
   workOrders.splice(0, workOrders.length, ...structuredClone(initial.workOrders));
   seedEvents();
