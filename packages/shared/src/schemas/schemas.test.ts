@@ -4,6 +4,7 @@ import {
   customerListQuerySchema,
   updateCustomerInputSchema,
 } from "./customers";
+import { demoSwitchInputSchema } from "./demo";
 import { problemDetailsSchema } from "./problem";
 import { memberListQuerySchema } from "./members";
 import {
@@ -122,5 +123,14 @@ describe("members and timeline", () => {
       createdAt: "2026-12-05T08:55:00.000Z",
     };
     expect(workOrderEventsSchema.parse({ items: [event] }).items).toEqual([event]);
+  });
+});
+
+describe("demoSwitchInputSchema", () => {
+  it("accepts the three demo roles and nothing else", () => {
+    for (const role of ["dispatcher", "technician", "customer"]) {
+      expect(demoSwitchInputSchema.safeParse({ role }).success).toBe(true);
+    }
+    expect(demoSwitchInputSchema.safeParse({ role: "owner" }).success).toBe(false);
   });
 });

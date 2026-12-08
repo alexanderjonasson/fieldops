@@ -6,7 +6,13 @@ export type Role = z.infer<typeof roleSchema>;
 
 export const meResponseSchema = z.object({
   user: z.object({ id: idSchema, name: z.string(), email: z.email() }),
-  organization: z.object({ id: idSchema, name: z.string(), slug: z.string() }),
+  organization: z.object({
+    id: idSchema,
+    name: z.string(),
+    slug: z.string(),
+    /** A demo organization from POST /demo: the web app shows the role switcher. */
+    isDemo: z.boolean(),
+  }),
   role: roleSchema,
   /** Set only for role "customer": the customer this portal user belongs to. */
   customerId: idSchema.nullable(),
