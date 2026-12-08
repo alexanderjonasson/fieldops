@@ -2,7 +2,7 @@ import type { ChecklistItem } from "@fieldops/shared";
 import { createChecklistItemInputSchema } from "@fieldops/shared";
 import { X } from "lucide-react";
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,10 +33,17 @@ export function ChecklistSection({ workOrderId, canPlan, canTick, closed }: Chec
   const items = checklist.data ?? [];
   const doneCount = items.filter((item) => item.done).length;
   const failure = update.error ?? remove.error;
+  // The removed row took focus with it: put it on the heading instead of the page (FO-054).
+  const heading = useRef<HTMLHeadingElement>(null);
 
   return (
     <section aria-labelledby="checklist-heading" className="rounded-lg border p-4">
-      <h2 id="checklist-heading" className="mb-3 font-semibold">
+      <h2
+        id="checklist-heading"
+        ref={heading}
+        tabIndex={-1}
+        className="mb-3 font-semibold outline-none"
+      >
         Checklist{" "}
         {items.length > 0 ? (
           <span className="font-normal text-muted-foreground">
@@ -68,7 +75,7 @@ export function ChecklistSection({ workOrderId, canPlan, canTick, closed }: Chec
               canTick={canTick && !closed}
               canRemove={canPlan && !closed}
               onTick={(done) => update.mutate({ itemId: item.id, done })}
-              onRemove={() => remove.mutate(item.id)}
+              onRemove={() => remove.mutate(item.id, { onSuccess: () => heading.current?.focus() })}
             />
           ))}
         </ul>

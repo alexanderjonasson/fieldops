@@ -40,7 +40,7 @@ export function MyOrdersPage() {
             to={item.tab === "active" ? "/my-orders" : "/my-orders?tab=completed"}
             aria-current={item.tab === tab ? "page" : undefined}
             className={cn(
-              "flex min-h-11 flex-1 items-center justify-center rounded-md text-sm font-medium text-muted-foreground",
+              "flex min-h-11 flex-1 items-center justify-center rounded-md text-sm font-medium text-foreground/70",
               "aria-[current=page]:bg-background aria-[current=page]:text-foreground aria-[current=page]:shadow-sm",
             )}
           >

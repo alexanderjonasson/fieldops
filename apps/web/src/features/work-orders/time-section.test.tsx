@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { me, timeEntries } from "@/mocks/data";
@@ -81,7 +81,19 @@ describe("work order time entries", () => {
     await section.findByRole("list");
 
     await userEvent.click(section.getByRole("button", { name: "Remove 30 min on Dec 6" }));
-    expect(await screen.findByRole("heading", { name: "Time 1 h" })).toBeDefined();
+    const heading = await screen.findByRole("heading", { name: "Time 1 h" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("moves focus into the form and back to Add time", async () => {
+    signInAsAli();
+    const section = await timeSection();
+    await section.findByRole("list");
+
+    await userEvent.click(section.getByRole("button", { name: "Add time" }));
+    expect(document.activeElement).toBe(section.getByLabelText("Minutes"));
+    await userEvent.click(section.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(section.getByRole("button", { name: "Add time" }));
   });
 
   it("does not let a technician log time on someone else's order", async () => {
