@@ -1,5 +1,6 @@
 import type { Customer as CustomerRow, Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../db/client";
+import { containsText } from "../../lib/search";
 
 /**
  * Which customers a query may touch. Always carries the actor's organization (ADR-008);
@@ -29,7 +30,7 @@ const scoped = ({ organizationId, customerId }: CustomerScope): Prisma.CustomerW
 
 const search = (q: string): Prisma.CustomerWhereInput => ({
   OR: (["name", "orgNumber", "contactEmail", "phone"] as const).map((field) => ({
-    [field]: { contains: q, mode: "insensitive" },
+    [field]: containsText(q),
   })),
 });
 
