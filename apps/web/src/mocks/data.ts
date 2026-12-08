@@ -1,6 +1,8 @@
 import type {
   ChecklistItem,
   Customer,
+  Machine,
+  MachineHistoryItem,
   Member,
   MeResponse,
   TimeEntry,
@@ -146,6 +148,106 @@ export const workOrders: WorkOrder[] = [
   },
 ];
 
+/** The machines the work orders above point to (m-1 to m-4), plus an archived one. */
+export const machines: Machine[] = [
+  {
+    id: "m-1",
+    customer: { id: "c-1", name: "Nordic Bakery" },
+    name: "Oven 2",
+    model: "Rational iCombi Pro 10",
+    serialNumber: "E11SI2203154",
+    location: "Kitchen, back wall",
+    installedOn: "2022-03-15",
+    notes: "Water filter changed yearly",
+    lastServiceAt: "2026-10-02T14:00:00.000Z",
+    archivedAt: null,
+    createdAt: "2026-11-02T09:00:00.000Z",
+  },
+  {
+    id: "m-2",
+    customer: { id: "c-2", name: "Lund Café" },
+    name: "Espresso 1",
+    model: "La Marzocco Linea PB",
+    serialNumber: "LM-88123",
+    location: null,
+    installedOn: null,
+    notes: null,
+    lastServiceAt: null,
+    archivedAt: null,
+    createdAt: "2026-11-10T09:00:00.000Z",
+  },
+  {
+    id: "m-3",
+    customer: { id: "c-1", name: "Nordic Bakery" },
+    name: "Mixer",
+    model: "Hobart HL600",
+    serialNumber: null,
+    location: "Bakery floor",
+    installedOn: "2020-06-01",
+    notes: null,
+    lastServiceAt: null,
+    archivedAt: null,
+    createdAt: "2026-11-02T09:00:00.000Z",
+  },
+  {
+    id: "m-4",
+    customer: { id: "c-3", name: "Berg Hotel" },
+    name: "Dishwasher",
+    model: "Winterhalter PT-M",
+    serialNumber: "WH-5521",
+    location: "Main kitchen",
+    installedOn: null,
+    notes: null,
+    lastServiceAt: null,
+    archivedAt: null,
+    createdAt: "2026-11-20T09:00:00.000Z",
+  },
+  {
+    id: "m-5",
+    customer: { id: "c-1", name: "Nordic Bakery" },
+    name: "Old proofer",
+    model: null,
+    serialNumber: null,
+    location: null,
+    installedOn: null,
+    notes: null,
+    lastServiceAt: null,
+    archivedAt: "2026-12-01T09:00:00.000Z",
+    createdAt: "2026-10-01T09:00:00.000Z",
+  },
+];
+
+/**
+ * Finished orders that only show up in a machine's service history. They are not in
+ * `workOrders`, so the order list keeps its four open orders.
+ */
+export const pastServices: (MachineHistoryItem & { machineId: string })[] = [
+  {
+    machineId: "m-1",
+    id: "wo-old-2",
+    number: "WO-0987",
+    title: "Yearly service",
+    status: "COMPLETED",
+    assignee: sara,
+    createdAt: "2026-09-28T08:00:00.000Z",
+    completedAt: "2026-10-02T14:00:00.000Z",
+    totalMinutes: 90,
+    checklist: { done: 8, total: 8 },
+  },
+  {
+    machineId: "m-1",
+    id: "wo-old-1",
+    number: "WO-0912",
+    title: "Door seal replaced",
+    status: "COMPLETED",
+    assignee: ali,
+    createdAt: "2026-03-09T08:00:00.000Z",
+    completedAt: "2026-03-11T11:00:00.000Z",
+    totalMinutes: 45,
+    checklist: { done: 0, total: 0 },
+  },
+];
+
 /** Timeline per order id, newest first. Seeded with a CREATED event for each order. */
 export const workOrderEvents = new Map<string, WorkOrderEvent[]>();
 const seedEvents = () => {
@@ -209,6 +311,7 @@ seedTimeEntries();
 const initial = {
   me: structuredClone(me),
   customers: structuredClone(customers),
+  machines: structuredClone(machines),
   workOrders: structuredClone(workOrders),
 };
 
@@ -216,6 +319,7 @@ const initial = {
 export const resetMockData = () => {
   Object.assign(me, structuredClone(initial.me));
   customers.splice(0, customers.length, ...structuredClone(initial.customers));
+  machines.splice(0, machines.length, ...structuredClone(initial.machines));
   workOrders.splice(0, workOrders.length, ...structuredClone(initial.workOrders));
   seedEvents();
   seedChecklists();

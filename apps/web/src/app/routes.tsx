@@ -5,6 +5,9 @@ import { SignInPage } from "@/features/auth/sign-in-page";
 import { SignUpPage } from "@/features/auth/sign-up-page";
 import { CustomerFormSheet } from "@/features/customers/customer-form-sheet";
 import { CustomerListPage } from "@/features/customers/customer-list-page";
+import { MachineDetailPage } from "@/features/machines/machine-detail-page";
+import { MachineFormSheet } from "@/features/machines/machine-form-sheet";
+import { MachineListPage } from "@/features/machines/machine-list-page";
 import { CreateWorkOrderPage } from "@/features/work-orders/create-work-order-page";
 import { MyOrdersPage } from "@/features/work-orders/my-orders-page";
 import { WorkOrderDetailPage } from "@/features/work-orders/work-order-detail-page";
@@ -17,6 +20,7 @@ import { NotFound, RequireRole, Root, StartRedirect } from "./root";
 const pages: Record<string, ReactNode> = {
   "/orders": <WorkOrderListPage />,
   "/customers": <CustomerListPage />,
+  "/machines": <MachineListPage />,
   "/my-orders": <MyOrdersPage />,
 };
 
@@ -26,11 +30,11 @@ const pageChildren: Record<string, RouteObject[]> = {
     { path: "new", element: <CustomerFormSheet /> },
     { path: ":id/edit", element: <CustomerFormSheet /> },
   ],
+  "/machines": [{ path: "new", element: <MachineFormSheet /> }],
 };
 
 // Which task builds each remaining page. Move it to `pages` when that task lands.
 const pageTask: Record<string, string> = {
-  "/machines": "FO-035",
   "/members": "FO-036",
   "/portal": "FO-046",
   "/portal/orders": "FO-046",
@@ -74,6 +78,15 @@ export const routes: RouteObject[] = [
             <WorkOrderDetailPage />
           </RequireRole>
         ),
+      },
+      {
+        path: "/machines/:id",
+        element: (
+          <RequireRole roles={[...staff, "technician"]}>
+            <MachineDetailPage />
+          </RequireRole>
+        ),
+        children: [{ path: "edit", element: <MachineFormSheet /> }],
       },
       { path: "*", element: <NotFound /> },
     ],

@@ -1,6 +1,9 @@
 import type {
   Customer,
   ErrorCode,
+  Machine,
+  MachineDetail,
+  UpdateMachineInput,
   FieldError,
   Paginated,
   UpdateCustomerInput,
@@ -13,6 +16,10 @@ import {
   createChecklistItemInputSchema,
   updateChecklistItemInputSchema,
   createCustomerInputSchema,
+  createMachineInputSchema,
+  machineHistoryQuerySchema,
+  machineListQuerySchema,
+  updateMachineInputSchema,
   createTimeEntryInputSchema,
   createWorkOrderInputSchema,
   customerListQuerySchema,
@@ -26,7 +33,9 @@ import { http, HttpResponse } from "msw";
 import {
   checklists,
   customers,
+  machines,
   me,
+  pastServices,
   members,
   timeEntries,
   workOrderEvents,
@@ -100,6 +109,37 @@ const customerFields = (input: UpdateCustomerInput) => {
   return fields;
 };
 
+const machineNotFound = () => problem(404, "Machine not found", "NOT_FOUND");
+
+const machineTextFields = ["model", "serialNumber", "location", "installedOn", "notes"] as const;
+
+/** Mirrors the API: checks the customer and the serial number, stores "" as null. */
+const applyMachineInput = (
+  machine: Machine,
+  input: UpdateMachineInput,
+): FieldError[] | undefined => {
+  if (input.customerId !== undefined) {
+    const customer = customers.find((c) => c.id === input.customerId);
+    if (!customer) return [{ path: "customerId", message: "Customer not found" }];
+    if (customer.archivedAt) return [{ path: "customerId", message: "Customer is archived" }];
+    machine.customer = { id: customer.id, name: customer.name };
+  }
+  if (
+    input.serialNumber &&
+    machines.some((m) => m.id !== machine.id && m.serialNumber === input.serialNumber)
+  ) {
+    return [{ path: "serialNumber", message: "Serial number is already in use" }];
+  }
+  if (input.name !== undefined) machine.name = input.name;
+  for (const field of machineTextFields) {
+    const value = input[field];
+    if (value !== undefined) machine[field] = value || null;
+  }
+  return undefined;
+};
+
+const closedStatuses = new Set(["COMPLETED", "INVOICED", "CANCELLED"]);
+
 const includesText = (text: string, q: string | undefined) =>
   !q || text.toLowerCase().includes(q.toLowerCase());
 
@@ -157,6 +197,94 @@ export const handlers = [
     return HttpResponse.json(customer);
   }),
 
+  // Same rules as the API: archived hidden by default, search on name, model and serial
+  // number, filter by customer, sorted by name.
+  http.get("*/api/v1/machines", ({ request }) => {
+    const query = machineListQuerySchema.parse(queryOf(request));
+    const matches = machines
+      .filter(
+        (machine) =>
+          (query.includeArchived || !machine.archivedAt) &&
+          (!query.customerId || machine.customer.id === query.customerId) &&
+          includesText([machine.name, machine.model, machine.serialNumber].join(" "), query.q),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return HttpResponse.json(page(matches, query.page, query.pageSize));
+  }),
+
+  http.get("*/api/v1/machines/:id", ({ params }) => {
+    const machine = machines.find((m) => m.id === params.id);
+    if (!machine) return machineNotFound();
+    const detail: MachineDetail = {
+      ...machine,
+      openOrderCount: workOrders.filter(
+        (order) => order.machine?.id === machine.id && !closedStatuses.has(order.status),
+      ).length,
+    };
+    return HttpResponse.json(detail);
+  }),
+
+  http.get("*/api/v1/machines/:id/history", ({ params, request }) => {
+    if (!machines.some((m) => m.id === params.id)) return machineNotFound();
+    const query = machineHistoryQuerySchema.parse(queryOf(request));
+    const current = workOrders
+      .filter((order) => order.machine?.id === params.id)
+      .map((order) => {
+        const items = checklists.get(order.id) ?? [];
+        return {
+          id: order.id,
+          number: order.number,
+          title: order.title,
+          status: order.status,
+          assignee: order.assignee,
+          createdAt: order.createdAt,
+          completedAt: order.completedAt,
+          totalMinutes: (timeEntries.get(order.id) ?? []).reduce((sum, e) => sum + e.minutes, 0),
+          checklist: { done: items.filter((item) => item.done).length, total: items.length },
+        };
+      });
+    const past = pastServices
+      .filter((entry) => entry.machineId === params.id)
+      .map(({ machineId: _machineId, ...entry }) => entry);
+    const history = [...current, ...past].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return HttpResponse.json(page(history, query.page, query.pageSize));
+  }),
+
+  http.post("*/api/v1/machines", async ({ request }) => {
+    const parsed = createMachineInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    const machine: Machine = {
+      id: crypto.randomUUID(),
+      customer: { id: "", name: "" },
+      name: parsed.data.name,
+      model: null,
+      serialNumber: null,
+      location: null,
+      installedOn: null,
+      notes: null,
+      lastServiceAt: null,
+      archivedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    const errors = applyMachineInput(machine, parsed.data);
+    if (errors) return validationFailed(errors);
+    machines.push(machine);
+    return HttpResponse.json(machine, { status: 201 });
+  }),
+
+  http.patch("*/api/v1/machines/:id", async ({ params, request }) => {
+    const machine = machines.find((m) => m.id === params.id);
+    if (!machine) return machineNotFound();
+    const parsed = updateMachineInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    // Validate on a copy, so a field error leaves the stored machine unchanged.
+    const draft = structuredClone(machine);
+    const errors = applyMachineInput(draft, parsed.data);
+    if (errors) return validationFailed(errors);
+    Object.assign(machine, draft);
+    return HttpResponse.json(machine);
+  }),
+
   http.get("*/api/v1/work-orders", ({ request }) => {
     const query = workOrderListQuerySchema.parse(queryOf(request));
     const matches = workOrders.filter(
@@ -177,6 +305,12 @@ export const handlers = [
     if (!customer) {
       return validationFailed([{ path: "customerId", message: "Customer not found" }]);
     }
+    const machine = input.machineId ? machines.find((m) => m.id === input.machineId) : undefined;
+    if (input.machineId && machine?.customer.id !== customer.id) {
+      return validationFailed([
+        { path: "machineId", message: "Machine does not belong to this customer" },
+      ]);
+    }
     const order: WorkOrder = {
       id: crypto.randomUUID(),
       number: `WO-${1001 + workOrders.length}`,
@@ -186,7 +320,7 @@ export const handlers = [
       priority: input.priority,
       source: "INTERNAL",
       customer: { id: customer.id, name: customer.name },
-      machine: null,
+      machine: machine ? { id: machine.id, name: machine.name } : null,
       assignee: null,
       scheduledFor: input.scheduledFor ?? null,
       createdAt: new Date().toISOString(),
