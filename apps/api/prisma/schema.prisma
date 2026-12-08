@@ -37,6 +37,7 @@ model User {
   workOrderEvents    WorkOrderEvent[] @relation("WorkOrderEventActor")
   assignedInEvents   WorkOrderEvent[] @relation("WorkOrderEventAssignee")
   checkedItems       ChecklistItem[]  @relation("ChecklistItemDoneBy")
+  timeEntries        TimeEntry[]
 
   @@map("users")
 }
@@ -111,6 +112,7 @@ model Organization {
   workOrders      WorkOrder[]
   workOrderEvents WorkOrderEvent[]
   checklistItems  ChecklistItem[]
+  timeEntries     TimeEntry[]
   counter         OrgCounter?
 
   @@map("organizations")
@@ -224,6 +226,7 @@ model WorkOrder {
   createdBy    User             @relation("WorkOrderCreatedBy", fields: [createdById], references: [id], onDelete: NoAction)
   events       WorkOrderEvent[]
   checklist    ChecklistItem[]
+  timeEntries  TimeEntry[]
 
   @@unique([organizationId, number])
   @@index([organizationId, createdAt])
@@ -288,4 +291,25 @@ model ChecklistItem {
 
   @@index([workOrderId, createdAt])
   @@map("checklist_items")
+}
+
+// Time a user logged on a work order. Internal: never sent to customer users (FO-042, FO-045).
+model TimeEntry {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  workOrderId    String   @map("work_order_id")
+  userId         String   @map("user_id")
+  minutes        Int
+  // The day the work was done, without a time of day.
+  workedOn       DateTime @map("worked_on") @db.Date
+  note           String   @default("")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workOrder    WorkOrder    @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  // NoAction like work orders: a user with logged time cannot be deleted on their own.
+  user         User         @relation(fields: [userId], references: [id], onDelete: NoAction)
+
+  @@index([workOrderId, createdAt])
+  @@map("time_entries")
 }

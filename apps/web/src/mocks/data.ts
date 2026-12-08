@@ -3,6 +3,7 @@ import type {
   Customer,
   Member,
   MeResponse,
+  TimeEntry,
   WorkOrder,
   WorkOrderEvent,
 } from "@fieldops/shared";
@@ -180,6 +181,31 @@ const seedChecklists = () => {
 };
 seedChecklists();
 
+/** Time entries per order id. WO-1002 matches docs/design/order-detail.svg: 1 h 30 min by Ali. */
+export const timeEntries = new Map<string, TimeEntry[]>();
+const seedTimeEntries = () => {
+  timeEntries.clear();
+  timeEntries.set("wo-2", [
+    {
+      id: "te-2",
+      minutes: 30,
+      workedOn: "2026-12-06",
+      note: "Ordered part",
+      user: ali,
+      createdAt: "2026-12-06T15:00:00.000Z",
+    },
+    {
+      id: "te-1",
+      minutes: 60,
+      workedOn: "2026-12-05",
+      note: "Troubleshooting",
+      user: ali,
+      createdAt: "2026-12-05T14:00:00.000Z",
+    },
+  ]);
+};
+seedTimeEntries();
+
 const initial = {
   me: structuredClone(me),
   customers: structuredClone(customers),
@@ -193,4 +219,5 @@ export const resetMockData = () => {
   workOrders.splice(0, workOrders.length, ...structuredClone(initial.workOrders));
   seedEvents();
   seedChecklists();
+  seedTimeEntries();
 };

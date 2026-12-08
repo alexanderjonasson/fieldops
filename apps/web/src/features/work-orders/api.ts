@@ -1,6 +1,7 @@
 import type {
   AssignWorkOrderInput,
   CreateChecklistItemInput,
+  CreateTimeEntryInput,
   UpdateChecklistItemInput,
   CreateWorkOrderInput,
   TransitionWorkOrderInput,
@@ -13,6 +14,8 @@ import {
   paginatedCustomersSchema,
   paginatedMembersSchema,
   paginatedWorkOrdersSchema,
+  timeEntriesSchema,
+  timeEntrySchema,
   workOrderEventsSchema,
   workOrderSchema,
 } from "@fieldops/shared";
@@ -166,4 +169,38 @@ export const useUpdateChecklistItem = (workOrderId: string) =>
 export const useDeleteChecklistItem = (workOrderId: string) =>
   useChecklistMutation(workOrderId, (itemId: string) =>
     apiClient(`/work-orders/${workOrderId}/checklist/${itemId}`, { method: "DELETE" }),
+  );
+
+const timeEntriesKey = (id: string) => [...workOrderKey(id), "time-entries"] as const;
+
+export const useTimeEntries = (workOrderId: string) =>
+  useQuery({
+    queryKey: timeEntriesKey(workOrderId),
+    queryFn: ({ signal }) =>
+      apiClient(`/work-orders/${workOrderId}/time-entries`, { schema: timeEntriesSchema, signal }),
+  });
+
+const useTimeEntryMutation = <TInput>(
+  workOrderId: string,
+  mutationFn: (input: TInput) => Promise<unknown>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: timeEntriesKey(workOrderId) }),
+  });
+};
+
+export const useLogTime = (workOrderId: string) =>
+  useTimeEntryMutation(workOrderId, (input: CreateTimeEntryInput) =>
+    apiClient(`/work-orders/${workOrderId}/time-entries`, {
+      method: "POST",
+      body: input,
+      schema: timeEntrySchema,
+    }),
+  );
+
+export const useDeleteTimeEntry = (workOrderId: string) =>
+  useTimeEntryMutation(workOrderId, (entryId: string) =>
+    apiClient(`/work-orders/${workOrderId}/time-entries/${entryId}`, { method: "DELETE" }),
   );

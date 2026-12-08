@@ -25,6 +25,7 @@ import { statusLabel } from "@/shared/ui/status-label";
 import { useChecklist, useTransitionWorkOrder, useWorkOrder, useWorkOrderEvents } from "./api";
 import { AssignDialog } from "./assign-dialog";
 import { ChecklistSection } from "./checklist-section";
+import { TimeSection } from "./time-section";
 import { VersionConflictDialog } from "./version-conflict-dialog";
 
 type StatusAction = Exclude<WorkOrderAction, "assign">;
@@ -41,6 +42,8 @@ const actionLabel: Record<Exclude<StatusAction, "cancel">, string> = {
 // Mirrors the API: the office can change the technician while the order is open.
 const reassignable = new Set<WorkOrder["status"]>(["ASSIGNED", "IN_PROGRESS", "WAITING_FOR_PARTS"]);
 
+/** Time can still be added to a completed order, until it is invoiced (FO-042). */
+const lockedForTime = new Set<WorkOrder["status"]>(["INVOICED", "CANCELLED"]);
 const closedStatuses = new Set<WorkOrder["status"]>(["COMPLETED", "INVOICED", "CANCELLED"]);
 
 const isStaff = (role: string) => (staff as readonly string[]).includes(role);
@@ -197,6 +200,12 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
             canPlan={office}
             canTick={office || isAssignee}
             closed={closedStatuses.has(order.status)}
+          />
+
+          <TimeSection
+            workOrderId={order.id}
+            userId={me?.user.id}
+            canLog={(office || isAssignee) && !lockedForTime.has(order.status)}
           />
         </div>
 
