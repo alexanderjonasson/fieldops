@@ -10,6 +10,7 @@ export * from "./schemas/auth";
 export * from "./schemas/me";
 export * from "./schemas/customers";
 export * from "./schemas/members";
+export * from "./schemas/machines";
 export * from "./schemas/checklist";
 export * from "./schemas/time-entries";
 export * from "./schemas/work-orders";
