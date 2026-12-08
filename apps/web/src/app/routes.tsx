@@ -6,6 +6,7 @@ import { SignUpPage } from "@/features/auth/sign-up-page";
 import { CustomerFormSheet } from "@/features/customers/customer-form-sheet";
 import { CustomerListPage } from "@/features/customers/customer-list-page";
 import { CreateWorkOrderPage } from "@/features/work-orders/create-work-order-page";
+import { WorkOrderDetailPage } from "@/features/work-orders/work-order-detail-page";
 import { WorkOrderListPage } from "@/features/work-orders/work-order-list-page";
 import { PlaceholderPage } from "@/shared/ui/page";
 import { navItems, staff } from "./navigation";
@@ -68,8 +69,8 @@ export const routes: RouteObject[] = [
       {
         path: "/orders/:id",
         element: (
-          <RequireRole roles={staff}>
-            <PlaceholderPage title="Work order" task="FO-033" />
+          <RequireRole roles={[...staff, "technician"]}>
+            <WorkOrderDetailPage />
           </RequireRole>
         ),
       },

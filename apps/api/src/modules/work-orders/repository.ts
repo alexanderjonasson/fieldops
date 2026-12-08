@@ -105,6 +105,18 @@ export const workOrderRepository = {
     return prisma.workOrder.findFirst({ where: { ...scoped(scope), id }, include: summaryInclude });
   },
 
+  /** The timeline, newest first. Call only after the order itself passed the scope check. */
+  listEvents(organizationId: string, workOrderId: string) {
+    return prisma.workOrderEvent.findMany({
+      where: { organizationId, workOrderId },
+      include: {
+        actor: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  },
+
   async isTechnician(organizationId: string, userId: string): Promise<boolean> {
     const member = await prisma.member.findUnique({
       where: { organizationId_userId: { organizationId, userId } },

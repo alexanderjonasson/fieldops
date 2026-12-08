@@ -29,6 +29,11 @@ workOrdersRouter.get("/work-orders/:id", async (req, res) => {
   res.json(await workOrderService.get(getActor(req), id));
 });
 
+workOrdersRouter.get("/work-orders/:id/events", async (req, res) => {
+  const id = validate(idSchema, req.params.id);
+  res.json(await workOrderService.events(getActor(req), id));
+});
+
 workOrdersRouter.post("/work-orders/:id/assign", async (req, res) => {
   const id = validate(idSchema, req.params.id);
   const input = validate(assignWorkOrderInputSchema, req.body);

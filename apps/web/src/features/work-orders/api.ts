@@ -1,7 +1,15 @@
-import type { CreateWorkOrderInput, WorkOrderListQuery } from "@fieldops/shared";
+import type {
+  AssignWorkOrderInput,
+  CreateWorkOrderInput,
+  TransitionWorkOrderInput,
+  WorkOrder,
+  WorkOrderListQuery,
+} from "@fieldops/shared";
 import {
   paginatedCustomersSchema,
+  paginatedMembersSchema,
   paginatedWorkOrdersSchema,
+  workOrderEventsSchema,
   workOrderSchema,
 } from "@fieldops/shared";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,5 +45,64 @@ export const useCustomerOptions = () =>
     queryKey: ["customers", "options"],
     queryFn: ({ signal }) =>
       apiClient("/customers?pageSize=100", { schema: paginatedCustomersSchema, signal }),
+    select: (data) => data.items,
+  });
+
+const workOrderKey = (id: string) => [...workOrdersQueryKey, "detail", id] as const;
+
+export const useWorkOrder = (id: string) =>
+  useQuery({
+    queryKey: workOrderKey(id),
+    queryFn: ({ signal }) => apiClient(`/work-orders/${id}`, { schema: workOrderSchema, signal }),
+  });
+
+export const useWorkOrderEvents = (id: string) =>
+  useQuery({
+    queryKey: [...workOrderKey(id), "events"],
+    queryFn: ({ signal }) =>
+      apiClient(`/work-orders/${id}/events`, { schema: workOrderEventsSchema, signal }),
+    select: (data) => data.items,
+  });
+
+/**
+ * Shows the saved order at once, then refetches lists and the timeline. Refetches after a
+ * failure too, so a 409 VERSION_CONFLICT puts the latest version on screen.
+ */
+const useWorkOrderMutation = <TInput>(mutationFn: (input: TInput) => Promise<WorkOrder>) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (order) => queryClient.setQueryData(workOrderKey(order.id), order),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: workOrdersQueryKey }),
+  });
+};
+
+export const useAssignWorkOrder = (id: string) =>
+  useWorkOrderMutation((input: AssignWorkOrderInput) =>
+    apiClient(`/work-orders/${id}/assign`, {
+      method: "POST",
+      body: input,
+      schema: workOrderSchema,
+    }),
+  );
+
+export const useTransitionWorkOrder = (id: string) =>
+  useWorkOrderMutation((input: TransitionWorkOrderInput) =>
+    apiClient(`/work-orders/${id}/transitions`, {
+      method: "POST",
+      body: input,
+      schema: workOrderSchema,
+    }),
+  );
+
+// shortcut: the first 100 technicians in a plain select, replaced by a searchable picker when teams grow
+export const useTechnicians = () =>
+  useQuery({
+    queryKey: ["members", "technicians"],
+    queryFn: ({ signal }) =>
+      apiClient("/members?role=technician&pageSize=100", {
+        schema: paginatedMembersSchema,
+        signal,
+      }),
     select: (data) => data.items,
   });

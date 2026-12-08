@@ -93,3 +93,24 @@ export const transitionWorkOrderInputSchema = z.object({
   version: versionSchema,
 });
 export type TransitionWorkOrderInput = z.infer<typeof transitionWorkOrderInputSchema>;
+
+export const workOrderEventTypeSchema = z.enum(["CREATED", "ASSIGNED", "STATUS_CHANGED"]);
+export type WorkOrderEventType = z.infer<typeof workOrderEventTypeSchema>;
+
+/** One entry in a work order's timeline. */
+export const workOrderEventSchema = z.object({
+  id: idSchema,
+  type: workOrderEventTypeSchema,
+  /** Who did it. */
+  actor: ref,
+  /** Status before the event; null when the order was created. */
+  fromStatus: workOrderStatusSchema.nullable(),
+  toStatus: workOrderStatusSchema.nullable(),
+  /** ASSIGNED: the technician it was assigned to; null for other types or a deleted user. */
+  assignee: ref.nullable(),
+  createdAt: isoDateTimeSchema,
+});
+export type WorkOrderEvent = z.infer<typeof workOrderEventSchema>;
+
+/** GET /work-orders/:id/events, newest first. */
+export const workOrderEventsSchema = z.object({ items: z.array(workOrderEventSchema) });

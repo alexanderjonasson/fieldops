@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { requestLogger } from "./middleware/request-logger";
 import { authRouter } from "./modules/auth/routes";
 import { customersRouter } from "./modules/customers/routes";
+import { membersRouter } from "./modules/members/routes";
 import { workOrdersRouter } from "./modules/work-orders/routes";
 
 export const app = express();
@@ -25,6 +26,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/v1", authRouter);
 app.use("/api/v1", customersRouter);
+app.use("/api/v1", membersRouter);
 app.use("/api/v1", workOrdersRouter);
 
 // Last: unknown API paths, then every error becomes problem+json (ADR-008).

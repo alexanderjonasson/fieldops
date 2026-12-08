@@ -1,4 +1,9 @@
-import { customerSchema, problemDetailsSchema, workOrderSchema } from "@fieldops/shared";
+import {
+  customerSchema,
+  problemDetailsSchema,
+  workOrderEventsSchema,
+  workOrderSchema,
+} from "@fieldops/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../db/client";
 import { resetDatabase, signInAs, signUpOwner, type SignedIn } from "../../test/integration";
@@ -215,5 +220,48 @@ describe("GET /api/v1/work-orders/:id", () => {
 
     await other.agent.get(`/api/v1/work-orders/${order.id}`).expect(404);
     await transition(other, order.id, "cancel", 0).expect(404);
+  });
+});
+
+describe("GET /api/v1/work-orders/:id/events", () => {
+  it("returns the timeline with actor and assignee, newest first", async () => {
+    const { owner, technician, order } = await setup();
+    await assign(owner, order.id, { assigneeId: technician.userId, version: 0 }).expect(200);
+    await transition(technician, order.id, "start", 1).expect(200);
+
+    const response = await technician.agent
+      .get(`/api/v1/work-orders/${order.id}/events`)
+      .expect(200);
+    const { items } = workOrderEventsSchema.parse(response.body);
+
+    expect(items).toHaveLength(3);
+    expect(items.map((event) => event.createdAt)).toEqual(
+      items
+        .map((event) => event.createdAt)
+        .sort()
+        .reverse(),
+    );
+    expect(items.find((event) => event.type === "CREATED")).toMatchObject({
+      actor: { id: owner.userId, name: "Test Owner" },
+      fromStatus: null,
+      toStatus: "NEW",
+    });
+    expect(items.find((event) => event.type === "ASSIGNED")).toMatchObject({
+      assignee: { id: technician.userId, name: "Test technician" },
+    });
+    expect(items.find((event) => event.type === "STATUS_CHANGED")).toMatchObject({
+      actor: { id: technician.userId },
+      fromStatus: "ASSIGNED",
+      toStatus: "IN_PROGRESS",
+    });
+  });
+
+  it("is 404 outside the actor's scope", async () => {
+    const { technician, order } = await setup();
+    const other = await signUpOwner("Theirs AB");
+
+    await other.agent.get(`/api/v1/work-orders/${order.id}/events`).expect(404);
+    // Not assigned to this technician yet.
+    await technician.agent.get(`/api/v1/work-orders/${order.id}/events`).expect(404);
   });
 });
