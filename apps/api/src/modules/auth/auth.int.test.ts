@@ -80,3 +80,21 @@ describe("GET /api/v1/me", () => {
     expect(response.body).toMatchObject({ code: "UNAUTHENTICATED" });
   });
 });
+
+describe("/api/auth", () => {
+  it("does not expose Better Auth endpoints the web app does not use", async () => {
+    const owner = await signUpOwner();
+    const customer = await signInAs("customer", owner.organizationId);
+
+    await customer.agent
+      .get("/api/auth/organization/list-members")
+      .query({ organizationId: owner.organizationId })
+      .expect(404);
+    await customer.agent.get("/api/auth/organization/get-full-organization").expect(404);
+    await api()
+      .post("/api/auth/sign-up/email")
+      .set("Origin", origin)
+      .send({ name: "Eve", email: "eve@example.test", password: "long-enough-password" })
+      .expect(404);
+  });
+});
