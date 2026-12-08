@@ -73,15 +73,17 @@ export const useWorkOrderEvents = (id: string) =>
   });
 
 /**
- * Shows the saved order at once, then refetches lists and the timeline. Refetches after a
- * failure too, so a 409 VERSION_CONFLICT puts the latest version on screen.
+ * Shows the saved order at once, then refetches lists and the timeline. After a 409
+ * VERSION_CONFLICT nothing is refetched until the user chooses Reload (VersionConflictDialog).
  */
 const useWorkOrderMutation = <TInput>(mutationFn: (input: TInput) => Promise<WorkOrder>) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: (order) => queryClient.setQueryData(workOrderKey(order.id), order),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: workOrdersQueryKey }),
+    onSuccess: (order) => {
+      queryClient.setQueryData(workOrderKey(order.id), order);
+      return queryClient.invalidateQueries({ queryKey: workOrdersQueryKey });
+    },
   });
 };
 

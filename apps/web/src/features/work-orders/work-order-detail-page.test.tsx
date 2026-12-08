@@ -2,10 +2,17 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import { me } from "@/mocks/data";
+import type { WorkOrder } from "@fieldops/shared";
+import { me, workOrders } from "@/mocks/data";
 import { renderAt, startMockServer } from "./test-utils";
 
 const server = startMockServer();
+
+/** Another user saves the order after this page read it: its version moves on. */
+const changeBySomeoneElse = (id: string, change: Partial<WorkOrder>) => {
+  const order = workOrders.find((o) => o.id === id)!;
+  Object.assign(order, change, { version: order.version + 1 });
+};
 
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
 const timeline = () => within(screen.getByRole("region", { name: "Timeline" }));
@@ -70,21 +77,40 @@ describe("work order detail", () => {
     expect(screen.queryByRole("button", { name: "Assign" })).toBeNull();
   });
 
-  it("explains a version conflict", async () => {
-    server.use(
-      http.post("*/api/v1/work-orders/:id/transitions", () =>
-        HttpResponse.json(
-          { type: "about:blank", title: "Conflict", status: 409, code: "VERSION_CONFLICT" },
-          { status: 409, headers: { "Content-Type": "application/problem+json" } },
-        ),
-      ),
-    );
+  it("opens a reload dialog on a version conflict and never overwrites the other change", async () => {
     renderAt("/orders/wo-2");
     await heading("WO-1002 · Display error E12");
+    changeBySomeoneElse("wo-2", { status: "WAITING_FOR_PARTS" });
 
     await userEvent.click(screen.getByRole("button", { name: "Mark completed" }));
 
-    expect((await screen.findByRole("alert")).textContent).toContain("Someone else changed");
+    const dialog = await screen.findByRole("alertdialog", { name: "This work order was changed" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Reload" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    // The other person's change is on screen and the completion was not saved.
+    expect(await screen.findByRole("button", { name: "Resume work" })).toBeDefined();
+    expect(workOrders.find((order) => order.id === "wo-2")?.status).toBe("WAITING_FOR_PARTS");
+  });
+
+  it("closes the assign form and shows the reload dialog on a conflict", async () => {
+    renderAt("/orders/wo-4");
+    await heading("WO-1004 · Pump leaking oil");
+    changeBySomeoneElse("wo-4", { title: "Pump leaking oil" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Assign" }));
+    const form = await screen.findByRole("dialog", { name: "Assign WO-1004" });
+    await waitFor(() =>
+      expect(within(form).getByLabelText<HTMLSelectElement>("Technician").disabled).toBe(false),
+    );
+    await userEvent.selectOptions(within(form).getByLabelText("Technician"), "u-ali");
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("alertdialog", { name: "This work order was changed" }),
+    ).toBeDefined();
+    expect(screen.queryByRole("dialog", { name: "Assign WO-1004" })).toBeNull();
+    expect(workOrders.find((order) => order.id === "wo-4")?.assignee).toBeNull();
   });
 
   it("shows only the assigned technician's own actions", async () => {
