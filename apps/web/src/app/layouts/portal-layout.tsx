@@ -1,6 +1,7 @@
 import type { MeResponse } from "@fieldops/shared";
 import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router";
+import { DemoBar } from "@/features/demo/demo-bar";
 import { cn } from "@/lib/utils";
 import { PageLoading } from "@/shared/ui/page";
 import { navForRole } from "../navigation";
@@ -20,6 +21,7 @@ export function PortalLayout({ me }: { me: MeResponse }) {
   return (
     <div className="min-h-svh bg-background">
       <SkipLink />
+      <DemoBar me={me} />
       <header className="border-b bg-sidebar">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <div className="min-w-0 flex-1">

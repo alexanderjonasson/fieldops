@@ -23,6 +23,7 @@ import {
   createTimeEntryInputSchema,
   createWorkOrderInputSchema,
   customerListQuerySchema,
+  demoSwitchInputSchema,
   memberListQuerySchema,
   nextStatus,
   transitionWorkOrderInputSchema,
@@ -33,6 +34,7 @@ import { http, HttpResponse } from "msw";
 import {
   checklists,
   customers,
+  demoMe,
   machines,
   me,
   pastServices,
@@ -463,5 +465,12 @@ export const handlers = [
     const query = memberListQuerySchema.parse(queryOf(request));
     const matches = members.filter((member) => !query.role || member.role === query.role);
     return HttpResponse.json(page(matches, query.page, query.pageSize));
+  }),
+
+  // Demo mode (FO-050). The mock /me stays the regular dispatcher, so a reload leaves the demo.
+  http.post("*/api/v1/demo", () => HttpResponse.json(demoMe("dispatcher"))),
+  http.post("*/api/v1/demo/switch", async ({ request }) => {
+    const { role } = demoSwitchInputSchema.parse(await request.json());
+    return HttpResponse.json(demoMe(role));
   }),
 ];

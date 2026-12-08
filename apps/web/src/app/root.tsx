@@ -4,6 +4,7 @@ import { Navigate, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { signInPath } from "@/features/auth/redirect-target";
+import { LandingPage } from "@/features/demo/landing-page";
 import { useMe } from "@/features/session/use-me";
 import { ApiError } from "@/shared/api/api-error";
 import { FullPageMessage, PageHeader } from "@/shared/ui/page";
@@ -29,7 +30,10 @@ const appLoading = (
   </div>
 );
 
-/** Loads the session, then picks the layout for the user's role. Signed out: off to sign-in. */
+/**
+ * Loads the session, then picks the layout for the user's role. Signed out: the landing page at /,
+ * sign-in everywhere else.
+ */
 export function Root() {
   const me = useMe();
   const location = useLocation();
@@ -38,6 +42,7 @@ export function Root() {
 
   if (me.isError) {
     if (me.error instanceof ApiError && me.error.status === 401) {
+      if (location.pathname === "/") return <LandingPage />;
       return <Navigate to={signInPath(location.pathname + location.search)} replace />;
     }
     return (

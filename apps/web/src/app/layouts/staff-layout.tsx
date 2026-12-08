@@ -11,6 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { DemoBar } from "@/features/demo/demo-bar";
 import { PageLoading } from "@/shared/ui/page";
 import { navForRole } from "../navigation";
 import { NavLinks } from "./nav-links";
@@ -63,11 +64,14 @@ export function StaffLayout({ me }: { me: MeResponse }) {
         <UserMenu me={me} />
       </header>
 
-      <main id="main" tabIndex={-1} className="min-w-0 px-4 py-6 outline-none md:px-8">
-        <Suspense fallback={<PageLoading />}>
-          <Outlet />
-        </Suspense>
-      </main>
+      <div className="min-w-0">
+        <DemoBar me={me} />
+        <main id="main" tabIndex={-1} className="min-w-0 px-4 py-6 outline-none md:px-8">
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
     </div>
   );
 }

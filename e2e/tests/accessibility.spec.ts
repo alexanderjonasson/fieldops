@@ -24,6 +24,12 @@ const expectNoSeriousViolations = async (page: Page, name: string) => {
 // FO-054: the pages an office user goes through, with their open forms and dialogs.
 // Technician and portal pages are added with the critical-chain test (FO-053).
 test("key pages have no serious or critical axe violations", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Service orders from dispatch to done" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, "landing");
+
   await page.goto("/sign-in");
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await expectNoSeriousViolations(page, "sign-in");

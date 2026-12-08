@@ -1,0 +1,22 @@
+import { meResponseSchema, type DemoRole, type DemoSwitchInput } from "@fieldops/shared";
+import { apiClient } from "@/shared/api/api-client";
+import { ApiError } from "@/shared/api/api-error";
+
+/** Signs in as another user of the current demo organization. */
+export const switchDemoRole = (role: DemoRole) =>
+  apiClient("/demo/switch", {
+    method: "POST",
+    body: { role } satisfies DemoSwitchInput,
+    schema: meResponseSchema,
+  });
+
+/** Creates a demo organization (signed in as its dispatcher), then switches to the chosen role. */
+export const startDemo = async (role: DemoRole) => {
+  const me = await apiClient("/demo", { method: "POST", schema: meResponseSchema });
+  return me.role === role ? me : switchDemoRole(role);
+};
+
+export const demoFailureMessage = (error: unknown) =>
+  error instanceof ApiError && error.status === 429
+    ? "Too many demos started. Try again in a minute."
+    : "The demo could not start. Please try again.";
