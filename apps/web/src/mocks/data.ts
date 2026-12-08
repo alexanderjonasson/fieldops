@@ -90,14 +90,23 @@ export const members: Member[] = [
     name: me.user.name,
     email: me.user.email,
     role: "dispatcher",
+    customer: null,
   },
-  { id: "m-ali", userId: ali.id, name: ali.name, email: "ali@example.test", role: "technician" },
+  {
+    id: "m-ali",
+    userId: ali.id,
+    name: ali.name,
+    email: "ali@example.test",
+    role: "technician",
+    customer: null,
+  },
   {
     id: "m-sara",
     userId: sara.id,
     name: sara.name,
     email: "sara@example.test",
     role: "technician",
+    customer: null,
   },
 ];
 

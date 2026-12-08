@@ -11,6 +11,7 @@ export * from "./schemas/me";
 export * from "./schemas/demo";
 export * from "./schemas/customers";
 export * from "./schemas/members";
+export * from "./schemas/invitations";
 export * from "./schemas/machines";
 export * from "./schemas/checklist";
 export * from "./schemas/time-entries";

@@ -7,6 +7,8 @@ export const errorCodeSchema = z.enum([
   "NOT_FOUND",
   "VERSION_CONFLICT",
   "INVALID_TRANSITION",
+  /** 410: the invitation expired, was accepted already or was revoked (FO-036). */
+  "INVITATION_UNAVAILABLE",
   "RATE_LIMITED",
   "INTERNAL",
 ]);
