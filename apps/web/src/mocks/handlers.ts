@@ -13,6 +13,7 @@ import {
   createChecklistItemInputSchema,
   updateChecklistItemInputSchema,
   createCustomerInputSchema,
+  createTimeEntryInputSchema,
   createWorkOrderInputSchema,
   customerListQuerySchema,
   memberListQuerySchema,
@@ -22,7 +23,15 @@ import {
   workOrderListQuerySchema,
 } from "@fieldops/shared";
 import { http, HttpResponse } from "msw";
-import { checklists, customers, me, members, workOrderEvents, workOrders } from "./data";
+import {
+  checklists,
+  customers,
+  me,
+  members,
+  timeEntries,
+  workOrderEvents,
+  workOrders,
+} from "./data";
 
 const page = <T>(items: T[], pageNumber: number, pageSize: number): Paginated<T> => ({
   items: items.slice((pageNumber - 1) * pageSize, pageNumber * pageSize),
@@ -278,6 +287,40 @@ export const handlers = [
     checklists.set(
       id,
       (checklists.get(id) ?? []).filter((item) => item.id !== params.itemId),
+    );
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/v1/work-orders/:id/time-entries", ({ params }) => {
+    if (!workOrders.some((o) => o.id === params.id)) return workOrderNotFound();
+    const items = timeEntries.get(String(params.id)) ?? [];
+    const totalMinutes = items.reduce((sum, entry) => sum + entry.minutes, 0);
+    return HttpResponse.json({ items, totalMinutes });
+  }),
+
+  http.post("*/api/v1/work-orders/:id/time-entries", async ({ params, request }) => {
+    const parsed = createTimeEntryInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    const id = String(params.id);
+    const entry = {
+      id: crypto.randomUUID(),
+      minutes: parsed.data.minutes,
+      workedOn: parsed.data.workedOn ?? new Date().toISOString().slice(0, 10),
+      note: parsed.data.note,
+      user: { id: me.user.id, name: me.user.name },
+      createdAt: new Date().toISOString(),
+    };
+    const items = [entry, ...(timeEntries.get(id) ?? [])];
+    items.sort((a, b) => b.workedOn.localeCompare(a.workedOn));
+    timeEntries.set(id, items);
+    return HttpResponse.json(entry, { status: 201 });
+  }),
+
+  http.delete("*/api/v1/work-orders/:id/time-entries/:entryId", ({ params }) => {
+    const id = String(params.id);
+    timeEntries.set(
+      id,
+      (timeEntries.get(id) ?? []).filter((entry) => entry.id !== params.entryId),
     );
     return new HttpResponse(null, { status: 204 });
   }),

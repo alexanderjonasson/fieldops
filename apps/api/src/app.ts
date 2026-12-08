@@ -8,6 +8,7 @@ import { authRouter } from "./modules/auth/routes";
 import { checklistRouter } from "./modules/checklist/routes";
 import { customersRouter } from "./modules/customers/routes";
 import { membersRouter } from "./modules/members/routes";
+import { timeEntriesRouter } from "./modules/time-entries/routes";
 import { workOrdersRouter } from "./modules/work-orders/routes";
 
 export const app = express();
@@ -30,6 +31,7 @@ app.use("/api/v1", customersRouter);
 app.use("/api/v1", membersRouter);
 app.use("/api/v1", workOrdersRouter);
 app.use("/api/v1", checklistRouter);
+app.use("/api/v1", timeEntriesRouter);
 
 // Last: unknown API paths, then every error becomes problem+json (ADR-008).
 app.use("/api", notFoundHandler);

@@ -1,0 +1,96 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { me, timeEntries } from "@/mocks/data";
+import { renderAt, startMockServer } from "./test-utils";
+import { formatMinutes } from "./format-minutes";
+
+startMockServer();
+
+const timeSection = async (path = "/orders/wo-2") => {
+  renderAt(path);
+  return within(await screen.findByRole("region", { name: /^Time( |$)/ }));
+};
+
+const signInAsAli = () =>
+  Object.assign(me, {
+    user: { id: "u-ali", name: "Ali K.", email: "ali@example.test" },
+    role: "technician",
+  });
+
+describe("formatMinutes", () => {
+  it("reads like the design", () => {
+    expect(formatMinutes(30)).toBe("30 min");
+    expect(formatMinutes(60)).toBe("1 h");
+    expect(formatMinutes(90)).toBe("1 h 30 min");
+  });
+});
+
+describe("work order time entries", () => {
+  it("shows the total and the entries, newest first", async () => {
+    const section = await timeSection();
+    expect(await screen.findByRole("heading", { name: "Time 1 h 30 min" })).toBeDefined();
+    const rows = section.getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows).toEqual([
+      "Dec 6 · Ali K. · 30 min · Ordered part",
+      "Dec 5 · Ali K. · 1 h · Troubleshooting",
+    ]);
+  });
+
+  it("lets the assigned technician log time", async () => {
+    signInAsAli();
+    const section = await timeSection();
+    await section.findByRole("list");
+
+    await userEvent.click(section.getByRole("button", { name: "Add time" }));
+    await userEvent.type(section.getByLabelText("Minutes"), "45");
+    await userEvent.clear(section.getByLabelText("Day"));
+    await userEvent.type(section.getByLabelText("Day"), "2026-12-07");
+    await userEvent.type(section.getByLabelText("Note (optional)"), "Fitted the board");
+    await userEvent.click(section.getByRole("button", { name: "Log time" }));
+
+    expect(await screen.findByRole("heading", { name: "Time 2 h 15 min" })).toBeDefined();
+    expect(section.getByText("Dec 7 · Ali K. · 45 min")).toBeDefined();
+    expect(timeEntries.get("wo-2")?.[0]).toMatchObject({ minutes: 45, workedOn: "2026-12-07" });
+  });
+
+  it("refuses 0 minutes before sending", async () => {
+    signInAsAli();
+    const section = await timeSection();
+    await section.findByRole("list");
+
+    await userEvent.click(section.getByRole("button", { name: "Add time" }));
+    await userEvent.type(section.getByLabelText("Minutes"), "0");
+    await userEvent.click(section.getByRole("button", { name: "Log time" }));
+
+    expect(section.getByText("Must be more than 0 minutes")).toBeDefined();
+    expect(timeEntries.get("wo-2")).toHaveLength(2);
+  });
+
+  it("offers removing only your own entries", async () => {
+    // Maria (dispatcher) can log time but did not log these.
+    const section = await timeSection();
+    await section.findByRole("list");
+    expect(section.getByRole("button", { name: "Add time" })).toBeDefined();
+    expect(section.queryByRole("button", { name: /Remove/ })).toBeNull();
+  });
+
+  it("lets you remove your own entry", async () => {
+    signInAsAli();
+    const section = await timeSection();
+    await section.findByRole("list");
+
+    await userEvent.click(section.getByRole("button", { name: "Remove 30 min on Dec 6" }));
+    expect(await screen.findByRole("heading", { name: "Time 1 h" })).toBeDefined();
+  });
+
+  it("does not let a technician log time on someone else's order", async () => {
+    Object.assign(me, {
+      user: { id: "u-sara", name: "Sara L.", email: "sara@example.test" },
+      role: "technician",
+    });
+    const section = await timeSection();
+    await section.findByRole("list");
+    expect(section.queryByRole("button", { name: "Add time" })).toBeNull();
+  });
+});
