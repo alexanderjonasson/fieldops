@@ -2,13 +2,13 @@ import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { APIError } from "better-auth/api";
 import { fromNodeHeaders } from "better-auth/node";
-import { signUpInputSchema, type MeResponse } from "@fieldops/shared";
+import { signUpInputSchema } from "@fieldops/shared";
 import { auth } from "../../auth";
-import { prisma } from "../../db/client";
 import { validationFailed } from "../../lib/errors";
 import { validate } from "../../lib/validate";
 import { authenticate, getActor } from "../../middleware/authenticate";
 import { requireTrustedOrigin } from "../../middleware/require-trusted-origin";
+import { buildMe } from "./me";
 
 export const authRouter = Router();
 
@@ -47,23 +47,5 @@ authRouter.post("/sign-up", requireTrustedOrigin, async (req, res) => {
 });
 
 authRouter.get("/me", authenticate, async (req, res) => {
-  const actor = getActor(req);
-  const [user, organization] = await Promise.all([
-    prisma.user.findUniqueOrThrow({
-      where: { id: actor.userId },
-      select: { id: true, name: true, email: true },
-    }),
-    prisma.organization.findUniqueOrThrow({
-      where: { id: actor.organizationId },
-      select: { id: true, name: true, slug: true },
-    }),
-  ]);
-  const body: MeResponse = {
-    user,
-    // shortcut: no organization is a demo until the flag exists, replaced in FO-050
-    organization: { ...organization, isDemo: false },
-    role: actor.role,
-    customerId: actor.customerId,
-  };
-  res.json(body);
+  res.json(await buildMe(getActor(req)));
 });

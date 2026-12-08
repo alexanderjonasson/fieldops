@@ -12,6 +12,8 @@ import { forbidden } from "../../lib/errors";
 // Row scope ("only assigned orders", "only own customer") is enforced in services, not here.
 const statement = {
   ...defaultStatements,
+  // "read" is ours: listing members (members page, assign dialog). The rest are Better Auth's.
+  member: [...defaultStatements.member, "read"],
   customer: ["create", "read", "update", "archive"],
   machine: ["create", "read", "update", "archive"],
   workOrder: ["create", "read", "update", "assign", "transition"],
@@ -33,9 +35,18 @@ export const assertCan = (role: Role, permissions: Permissions) => {
 };
 
 export const roles = {
-  owner: ac.newRole({ ...ownerAc.statements, ...manageAll }),
-  admin: ac.newRole({ ...adminAc.statements, ...manageAll }),
-  dispatcher: ac.newRole({ ...memberAc.statements, ...manageAll }),
+  owner: ac.newRole({
+    ...ownerAc.statements,
+    ...manageAll,
+    member: [...ownerAc.statements.member, "read"],
+  }),
+  admin: ac.newRole({
+    ...adminAc.statements,
+    ...manageAll,
+    member: [...adminAc.statements.member, "read"],
+  }),
+  // Dispatchers list members to assign work orders, but cannot invite or change them.
+  dispatcher: ac.newRole({ ...memberAc.statements, ...manageAll, member: ["read"] }),
   technician: ac.newRole({
     ...memberAc.statements,
     customer: ["read"],

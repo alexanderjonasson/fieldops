@@ -21,3 +21,20 @@ describe("role permissions", () => {
     expect(roles.dispatcher.authorize({ invitation: ["create"] }).success).toBe(false);
   });
 });
+
+describe("member permissions", () => {
+  it("lets owners, admins and dispatchers list members, and nobody else", () => {
+    for (const role of ["owner", "admin", "dispatcher"] as const) {
+      expect(roles[role].authorize({ member: ["read"] }).success).toBe(true);
+    }
+    for (const role of ["technician", "customer"] as const) {
+      expect(roles[role].authorize({ member: ["read"] }).success).toBe(false);
+    }
+  });
+
+  it("keeps Better Auth's member actions for owners and admins only", () => {
+    expect(roles.owner.authorize({ member: ["delete"] }).success).toBe(true);
+    expect(roles.admin.authorize({ member: ["update"] }).success).toBe(true);
+    expect(roles.dispatcher.authorize({ member: ["update"] }).success).toBe(false);
+  });
+});

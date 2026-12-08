@@ -50,11 +50,21 @@ export async function signUpOwner(organizationName = "Test Org"): Promise<Signed
   return { agent, userId, organizationId: member.organizationId, email };
 }
 
-/** A user with `role` in an existing organization, signed in through Better Auth. */
-export async function signInAs(role: Role, organizationId: string): Promise<SignedIn> {
+/**
+ * A user with `role` in an existing organization, signed in through Better Auth. A customer
+ * user gets CustomerAccess to `customerId` when it is given.
+ */
+export async function signInAs(
+  role: Role,
+  organizationId: string,
+  customerId?: string,
+): Promise<SignedIn> {
   const email = uniqueEmail(role);
   const { user } = await auth.api.signUpEmail({ body: { name: `Test ${role}`, email, password } });
   await prisma.member.create({ data: { id: randomUUID(), organizationId, userId: user.id, role } });
+  if (customerId) {
+    await prisma.customerAccess.create({ data: { organizationId, userId: user.id, customerId } });
+  }
 
   const agent = request.agent(app);
   await agent
