@@ -10,6 +10,12 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url(),
   /** Origin of the web app, trusted for auth requests. */
   WEB_ORIGIN: z.url(),
+  /**
+   * Proxies in front of the API that add an X-Forwarded-For entry. req.ip, and with it every
+   * rate limit, takes the address that many hops in from the connection. Production: 2
+   * (Vercel rewrite, then Render). Locally 0: the connection is the client.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   /** Pino log level. Default: info, or silent under tests. */
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
 });

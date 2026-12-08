@@ -36,7 +36,7 @@ import {
   updateCustomerInputSchema,
   workOrderListQuerySchema,
 } from "@fieldops/shared";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import {
   checklists,
   customers,
@@ -196,6 +196,14 @@ const includesText = (text: string, q: string | undefined) =>
 
 // "*" matches any origin, so the same handlers work in the browser and in Node tests.
 export const handlers = [
+  // Dev aid: sessionStorage "fieldops.mockSlowServer" = seconds makes the health check slow,
+  // to see the waking-server banner (FO-052).
+  http.get("*/api/health", async () => {
+    const seconds = Number(globalThis.sessionStorage?.getItem("fieldops.mockSlowServer"));
+    if (seconds > 0) await delay(seconds * 1000);
+    return HttpResponse.json({ status: "ok" });
+  }),
+
   http.get("*/api/v1/me", () => HttpResponse.json(mockMe())),
 
   // Same rules as the API: archived hidden by default, search on name, org number, email
@@ -339,6 +347,16 @@ export const handlers = [
     if (!machine) return machineNotFound();
     const parsed = updateMachineInputSchema.safeParse(await request.json());
     if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    const moves =
+      parsed.data.customerId !== undefined && parsed.data.customerId !== machine.customer.id;
+    if (moves && workOrders.some((order) => order.machine?.id === machine.id)) {
+      return validationFailed([
+        {
+          path: "customerId",
+          message: "Machine has work orders and cannot move to another customer",
+        },
+      ]);
+    }
     // Validate on a copy, so a field error leaves the stored machine unchanged.
     const draft = structuredClone(machine);
     const errors = applyMachineInput(draft, parsed.data);

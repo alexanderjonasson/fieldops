@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { organization } from "better-auth/plugins";
 import { prisma } from "./db/client";
+import { clientIpHeader } from "./lib/client-ip";
 import { env } from "./lib/env";
 import { trustedOrigins } from "./lib/origins";
 import { ac, roles } from "./modules/auth/permissions";
@@ -15,6 +16,8 @@ export const auth = betterAuth({
   // Through the Vite dev proxy the browser's Origin is the web app, not the API.
   trustedOrigins,
   plugins: [organization({ ac, roles })],
+  // The rate limiter keys on this header, which app.ts sets from req.ip (lib/client-ip.ts).
+  advanced: { ipAddress: { ipAddressHeaders: [clientIpHeader] } },
   databaseHooks: {
     session: {
       create: {

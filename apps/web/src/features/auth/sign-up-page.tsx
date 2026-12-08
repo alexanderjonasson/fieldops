@@ -31,6 +31,8 @@ export function SignUpPage() {
     onError: (error) => {
       if (error instanceof ApiError && error.fieldErrors.length > 0) {
         showFieldErrors(toFieldErrors(error.fieldErrors));
+      } else if (error instanceof ApiError && error.code === "RATE_LIMITED") {
+        setFormError("Too many sign-ups from this network. Please try again in an hour.");
       } else {
         setFormError("Could not create your account. Please try again.");
       }

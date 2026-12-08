@@ -25,6 +25,7 @@ const fakeRepository = () =>
     list: vi.fn().mockResolvedValue({ items: [row], total: 1 }),
     findById: vi.fn().mockResolvedValue(row),
     countOpenOrders: vi.fn().mockResolvedValue(2),
+    countOrders: vi.fn().mockResolvedValue(0),
     findCustomer: vi.fn().mockResolvedValue({ archivedAt: null }),
     create: vi.fn().mockResolvedValue(row),
     update: vi.fn().mockResolvedValue(row),
@@ -93,5 +94,22 @@ describe("machine service", () => {
     await expect(service.get(actor("customer"), "m1")).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(repository.list).not.toHaveBeenCalled();
     expect(repository.findById).not.toHaveBeenCalled();
+  });
+
+  it("blocks a move when the machine has any orders, and skips the check when it stays", async () => {
+    const repository = fakeRepository();
+    repository.countOrders.mockResolvedValue(1);
+    const service = createMachineService(repository);
+
+    await expect(service.update(actor("owner"), "m1", { customerId: "c2" })).rejects.toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
+    expect(repository.countOrders).toHaveBeenCalledWith("org1", "m1");
+    expect(repository.update).not.toHaveBeenCalled();
+
+    repository.countOrders.mockClear();
+    await service.update(actor("owner"), "m1", { customerId: "c1", name: "Oven 3" });
+    expect(repository.countOrders).not.toHaveBeenCalled();
+    expect(repository.update).toHaveBeenCalled();
   });
 });

@@ -105,6 +105,11 @@ export const machineRepository = {
     });
   },
 
+  /** Open and closed: any order ties the machine to its customer (FO-067). */
+  countOrders(organizationId: string, machineId: string): Promise<number> {
+    return prisma.workOrder.count({ where: { organizationId, machineId } });
+  },
+
   /** For create and update: the customer must be in the organization and not archived. */
   findCustomer(organizationId: string, customerId: string) {
     return prisma.customer.findFirst({

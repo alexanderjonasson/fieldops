@@ -7,6 +7,7 @@ import { auth } from "../../auth";
 import { validationFailed } from "../../lib/errors";
 import { validate } from "../../lib/validate";
 import { authenticate, getActor } from "../../middleware/authenticate";
+import { createRateLimit } from "../../middleware/rate-limit";
 import { requireTrustedOrigin } from "../../middleware/require-trusted-origin";
 import { buildMe } from "./me";
 
@@ -20,7 +21,10 @@ const toSlug = (name: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 40)}-${randomBytes(3).toString("hex")}`;
 
-authRouter.post("/sign-up", requireTrustedOrigin, async (req, res) => {
+// Each sign-up creates a user and an organization: 10 per hour per address (docs/security.md, #3).
+const signUpLimit = createRateLimit({ windowMs: 60 * 60 * 1000, limit: 10 });
+
+authRouter.post("/sign-up", requireTrustedOrigin, signUpLimit, async (req, res) => {
   const { name, email, password, organizationName } = validate(signUpInputSchema, req.body);
   const headers = fromNodeHeaders(req.headers);
 

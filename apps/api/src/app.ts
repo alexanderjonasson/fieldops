@@ -1,7 +1,10 @@
 import express from "express";
+import helmet from "helmet";
 import { toNodeHandler } from "better-auth/node";
 import type { HealthResponse } from "@fieldops/shared";
 import { auth } from "./auth";
+import { setClientIp } from "./lib/client-ip";
+import { env } from "./lib/env";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { requestLogger } from "./middleware/request-logger";
 import { authRouter } from "./modules/auth/routes";
@@ -15,8 +18,14 @@ import { workOrdersRouter } from "./modules/work-orders/routes";
 
 export const app = express();
 
+// Behind Vercel and Render: req.ip is the client, not the last proxy (TRUST_PROXY_HOPS).
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
+
 // First, so every request (Better Auth's too) gets a request ID and a log line.
 app.use(requestLogger);
+// Security headers on every response, and no X-Powered-By (docs/security.md, finding 4).
+app.use(helmet());
+app.use(setClientIp);
 
 // Must be mounted before express.json(): Better Auth reads the raw body itself.
 // Only the endpoints the web app calls are public. The others (plain sign-up, organization

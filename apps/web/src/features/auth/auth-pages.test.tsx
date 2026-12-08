@@ -145,6 +145,18 @@ describe("sign-up", () => {
     expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("says when there were too many sign-ups", async () => {
+    server.use(http.post("*/api/v1/sign-up", () => problem(429, "RATE_LIMITED")));
+    renderAt("/sign-up");
+    await heading("Create an account");
+
+    await fill("ada@example.test");
+
+    expect(
+      await screen.findByText("Too many sign-ups from this network. Please try again in an hour."),
+    ).toBeDefined();
+  });
+
   it("signs the new owner in and opens the app", async () => {
     const router = renderAt("/sign-up");
     await heading("Create an account");
