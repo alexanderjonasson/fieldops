@@ -22,3 +22,14 @@ describe("GET /api/health", () => {
     expect(await response.json()).toEqual({ status: "ok" });
   });
 });
+
+describe("security headers (FO-055)", () => {
+  it("sends helmet's headers and hides Express", async () => {
+    const response = await fetch(`${baseUrl}/api/health`);
+
+    expect(response.headers.get("x-powered-by")).toBeNull();
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
+    expect(response.headers.get("strict-transport-security")).toContain("max-age=");
+  });
+});
