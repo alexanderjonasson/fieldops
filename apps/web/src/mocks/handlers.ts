@@ -30,7 +30,7 @@ import {
   updateCustomerInputSchema,
   workOrderListQuerySchema,
 } from "@fieldops/shared";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import {
   checklists,
   customers,
@@ -147,6 +147,14 @@ const includesText = (text: string, q: string | undefined) =>
 
 // "*" matches any origin, so the same handlers work in the browser and in Node tests.
 export const handlers = [
+  // Dev aid: sessionStorage "fieldops.mockSlowServer" = seconds makes the health check slow,
+  // to see the waking-server banner (FO-052).
+  http.get("*/api/health", async () => {
+    const seconds = Number(globalThis.sessionStorage?.getItem("fieldops.mockSlowServer"));
+    if (seconds > 0) await delay(seconds * 1000);
+    return HttpResponse.json({ status: "ok" });
+  }),
+
   http.get("*/api/v1/me", () => HttpResponse.json(me)),
 
   // Same rules as the API: archived hidden by default, search on name, org number, email
