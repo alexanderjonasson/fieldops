@@ -22,6 +22,7 @@ import { useCustomerOptions } from "@/features/work-orders/api";
 import { ApiError } from "@/shared/api/api-error";
 import { ArchiveButton } from "@/shared/ui/archive-button";
 import { FormField } from "@/shared/ui/form-field";
+import { focusAfterClose } from "@/shared/ui/focus-after-close";
 import { useCreateMachine, useMachine, useSetMachineArchived, useUpdateMachine } from "./api";
 import { restoreMachineButtonId } from "./archived-banner";
 import { useCanEditMachines } from "./use-can-edit-machines";
@@ -39,10 +40,7 @@ const useClosePanel = (id: string | undefined) => {
   /** `focus`: another element to focus, when the opener is gone (Edit hides on archive). */
   return (focus?: string) => {
     void navigate(path);
-    requestAnimationFrame(() => {
-      const links = [...document.querySelectorAll<HTMLElement>(focus ?? opener)];
-      links.find((link) => link.getClientRects().length > 0)?.focus();
-    });
+    focusAfterClose(focus ?? opener);
   };
 };
 
