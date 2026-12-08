@@ -57,6 +57,8 @@ const toData = (input: UpdateMachineInput): Partial<MachineData> => {
   return data;
 };
 
+const machineHasOrders = "Machine has work orders and cannot move to another customer";
+
 const serialInUse = () =>
   validationFailed([{ path: "serialNumber", message: "Serial number is already in use" }]);
 
@@ -182,11 +184,14 @@ export const createMachineService = (repository: MachineRepository) => {
     async update(actor: Actor, id: string, input: UpdateMachineInput): Promise<Machine> {
       assertCan(actor.role, { machine: ["update"] });
       // Check the machine first, so another organization's machine is a 404 before any field error.
-      if (!(await repository.findById({ organizationId: actor.organizationId }, id))) {
-        throw notFound("Machine");
-      }
-      if (input.customerId !== undefined) {
+      const current = await repository.findById({ organizationId: actor.organizationId }, id);
+      if (!current) throw notFound("Machine");
+      if (input.customerId !== undefined && input.customerId !== current.customer.id) {
         await checkCustomer(actor.organizationId, input.customerId);
+        // Its orders belong to the old customer: moving it would mix two customers' data.
+        if ((await repository.countOrders(actor.organizationId, id)) > 0) {
+          throw validationFailed([{ path: "customerId", message: machineHasOrders }]);
+        }
       }
       try {
         const row = await repository.update(actor.organizationId, id, toData(input));
