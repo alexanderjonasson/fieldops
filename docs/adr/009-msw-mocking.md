@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-07
-- **Deciders:** Alexander, Basse
+- **Deciders:** Alexander, Niklas
 
 ## Context
 

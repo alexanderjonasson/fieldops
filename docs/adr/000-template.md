@@ -2,7 +2,7 @@
 
 - **Status:** Proposed | Accepted | Superseded by ADR-XXX
 - **Date:** YYYY-MM-DD
-- **Deciders:** Alexander, Basse
+- **Deciders:** Alexander, Niklas
 
 ## Context
 

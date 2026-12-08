@@ -77,4 +77,4 @@ It is not in CI. Timings on shared runners vary too much to fail a build on.
 - These are local numbers, without network latency.
 - In production, the API on Render and the database on Neon are in different networks. That adds a round trip per query, but should stay well under 300 ms on a warm server.
 - A cold start on Render's free plan is exempt from the targets (US-41).
-- The seed is the script's own until Basse's realistic data seed (FO-056) lands.
+- The seed is the script's own until Niklas's realistic data seed (FO-056) lands.

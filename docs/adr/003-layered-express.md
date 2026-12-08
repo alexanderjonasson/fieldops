@@ -2,7 +2,7 @@
 
 - **Status:** Accepted. Folder name superseded by [ADR-011](011-api-modules-folder.md)
 - **Date:** 2026-12-07
-- **Deciders:** Alexander, Basse
+- **Deciders:** Alexander, Niklas
 
 ## Context
 

@@ -7,11 +7,11 @@ Lo-fi wireframes: layout, content and states only. Visual design comes from the 
 | Work order list (dispatcher, admin) | [order-list.svg](order-list.svg)         | Alexander | FO-018                         |
 | Work order detail                   | [order-detail.svg](order-detail.svg)     | Alexander | FO-033, FO-041, FO-042, FO-044 |
 | My orders (technician, mobile)      | [my-orders.svg](my-orders.svg)           | Alexander | FO-043                         |
-| Landing and demo role picker        | [landing.svg](landing.svg)               | Basse     | FO-050, FO-051, FO-052         |
-| Customers list and edit panel       | [customers.svg](customers.svg)           | Basse     | FO-016, FO-038                 |
-| Machine detail with service history | [machine-detail.svg](machine-detail.svg) | Basse     | FO-035, FO-038                 |
-| Customer portal and service request | [portal.svg](portal.svg)                 | Basse     | FO-046, FO-047                 |
-| Members and invitations             | [members.svg](members.svg)               | Basse     | FO-036, FO-057                 |
+| Landing and demo role picker        | [landing.svg](landing.svg)               | Niklas    | FO-050, FO-051, FO-052         |
+| Customers list and edit panel       | [customers.svg](customers.svg)           | Niklas    | FO-016, FO-038                 |
+| Machine detail with service history | [machine-detail.svg](machine-detail.svg) | Niklas    | FO-035, FO-038                 |
+| Customer portal and service request | [portal.svg](portal.svg)                 | Niklas    | FO-046, FO-047                 |
+| Members and invitations             | [members.svg](members.svg)               | Niklas    | FO-036, FO-057                 |
 
 ![Work order list](order-list.svg)
 ![Work order detail](order-detail.svg)

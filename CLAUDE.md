@@ -4,7 +4,7 @@ Guidance for Claude Code (and other AI assistants) working in this repository. H
 
 ## Project
 
-FieldOps: service-order management for small service companies. Dispatchers create and assign work orders, technicians complete them on their phones, and customers follow their machines and orders in a portal. Two developers (Alexander, Basse) build it as a portfolio project with a professional workflow. Decisions are recorded in [docs/adr/](docs/adr/README.md): read the relevant ADR before changing how something works.
+FieldOps: service-order management for small service companies. Dispatchers create and assign work orders, technicians complete them on their phones, and customers follow their machines and orders in a portal. Two developers (Alexander, Niklas) build it as a portfolio project with a professional workflow. Decisions are recorded in [docs/adr/](docs/adr/README.md): read the relevant ADR before changing how something works.
 
 ## Layout
 
