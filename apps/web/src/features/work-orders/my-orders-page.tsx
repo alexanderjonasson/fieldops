@@ -8,8 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/shared/ui/page";
 import { StatusBadge } from "@/shared/ui/status-badge";
+import { isVersionConflict } from "@/shared/api/api-error";
 import { useTransitionWorkOrder, useWorkOrders, workOrderQueryOptions } from "./api";
 import { type MyOrdersTab, myOrdersFor } from "./my-orders";
+import { VersionConflictDialog } from "./version-conflict-dialog";
 
 // shortcut: the technician's first 100 orders, sorted in the browser; add server-side sort when lists grow
 const myOrdersQuery = workOrderListQuerySchema.parse({ assigneeId: "me", pageSize: 100 });
@@ -124,7 +126,8 @@ function StartWorkButton({ order }: { order: WorkOrderSummary }) {
   return (
     // relative puts the button above the stretched card link.
     <div className="relative grid gap-2">
-      {start.isError || loadFailed ? (
+      <VersionConflictDialog error={start.error} onReload={start.reset} />
+      {(start.isError && !isVersionConflict(start.error)) || loadFailed ? (
         <p role="alert" className="text-sm text-destructive">
           Could not start the work. Open the order and try again.
         </p>

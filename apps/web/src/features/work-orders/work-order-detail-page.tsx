@@ -19,11 +19,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormAlert } from "@/features/auth/form-alert";
 import { useMe } from "@/features/session/use-me";
-import { ApiError } from "@/shared/api/api-error";
+import { ApiError, isVersionConflict } from "@/shared/api/api-error";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { statusLabel } from "@/shared/ui/status-label";
 import { useTransitionWorkOrder, useWorkOrder, useWorkOrderEvents } from "./api";
 import { AssignDialog } from "./assign-dialog";
+import { VersionConflictDialog } from "./version-conflict-dialog";
 
 type StatusAction = Exclude<WorkOrderAction, "assign">;
 
@@ -128,6 +129,7 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
         <p className="text-sm text-muted-foreground">Created {formatDate(order.createdAt)}</p>
 
         {transition.error ? <TransitionError error={transition.error} /> : null}
+        <VersionConflictDialog error={transition.error} onReload={transition.reset} />
 
         {statusActions.length > 0 || actions.includes("cancel") ? (
           <div className="flex flex-wrap gap-2">
@@ -188,15 +190,7 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
 }
 
 function TransitionError({ error }: { error: Error }) {
-  // shortcut: a reload hint instead of the conflict dialog, replaced in FO-044
-  if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
-    return (
-      <FormAlert>
-        Someone else changed this order while you had it open. The latest version is shown now; try
-        again if it is still needed.
-      </FormAlert>
-    );
-  }
+  if (isVersionConflict(error)) return null;
   return <FormAlert>{error.message || "Could not change the status. Try again."}</FormAlert>;
 }
 
