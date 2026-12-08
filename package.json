@@ -15,6 +15,8 @@
     "dev:web": "npm run dev -w @fieldops/web",
     "dev:web:mock": "npm run dev:mock -w @fieldops/web",
     "build": "npm run build --workspaces --if-present",
+    "check:bundle": "node scripts/check-bundle-size.mjs",
+    "perf:api": "node scripts/perf-api.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
