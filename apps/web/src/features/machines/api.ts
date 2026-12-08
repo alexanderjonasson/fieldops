@@ -1,4 +1,9 @@
-import type { CreateMachineInput, MachineListQuery, UpdateMachineInput } from "@fieldops/shared";
+import type {
+  CreateMachineInput,
+  MachineDetail,
+  MachineListQuery,
+  UpdateMachineInput,
+} from "@fieldops/shared";
 import {
   machineDetailSchema,
   machineSchema,
@@ -85,5 +90,26 @@ export const useUpdateMachine = (id: string) => {
         schema: machineSchema,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: machinesQueryKey }),
+  });
+};
+
+/**
+ * Archive (true) or restore (false). The machine page shows the new state at once, so focus
+ * can move to the button that replaces the one just pressed; the rest refetches.
+ */
+export const useSetMachineArchived = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (archived: boolean) =>
+      apiClient(`/machines/${encodeURIComponent(id)}/${archived ? "archive" : "restore"}`, {
+        method: "POST",
+        schema: machineSchema,
+      }),
+    onSuccess: (machine) => {
+      queryClient.setQueryData<MachineDetail>([...machinesQueryKey, "detail", id], (detail) =>
+        detail ? { ...detail, ...machine } : detail,
+      );
+      return queryClient.invalidateQueries({ queryKey: machinesQueryKey });
+    },
   });
 };

@@ -69,6 +69,22 @@ export const customerRepository = {
     const { count } = await prisma.customer.updateMany({ where: { ...scoped(scope), id }, data });
     return count === 0 ? null : this.findById(scope, id);
   },
+
+  /**
+   * Archives or restores. Archiving an archived customer keeps the first archivedAt.
+   * Returns null when the customer is not in the organization.
+   */
+  async setArchived(
+    organizationId: string,
+    id: string,
+    archived: boolean,
+  ): Promise<CustomerRow | null> {
+    await prisma.customer.updateMany({
+      where: { organizationId, id, archivedAt: archived ? null : { not: null } },
+      data: { archivedAt: archived ? new Date() : null },
+    });
+    return this.findById({ organizationId }, id);
+  },
 };
 
 export type CustomerRepository = typeof customerRepository;

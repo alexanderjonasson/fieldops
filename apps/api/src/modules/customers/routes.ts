@@ -33,3 +33,13 @@ customersRouter.patch("/customers/:id", async (req, res) => {
   const input = validate(updateCustomerInputSchema, req.body);
   res.json(await customerService.update(getActor(req), id, input));
 });
+
+customersRouter.post("/customers/:id/archive", async (req, res) => {
+  const id = validate(idSchema, req.params.id);
+  res.json(await customerService.archive(getActor(req), id));
+});
+
+customersRouter.post("/customers/:id/restore", async (req, res) => {
+  const id = validate(idSchema, req.params.id);
+  res.json(await customerService.restore(getActor(req), id));
+});

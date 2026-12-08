@@ -28,6 +28,7 @@ const fakeRepository = () =>
     findCustomer: vi.fn().mockResolvedValue({ archivedAt: null }),
     create: vi.fn().mockResolvedValue(row),
     update: vi.fn().mockResolvedValue(row),
+    setArchived: vi.fn().mockResolvedValue(row),
     history: vi.fn().mockResolvedValue({ items: [], total: 0 }),
   }) satisfies MachineRepository;
 

@@ -80,6 +80,13 @@ export const createMachineService = (repository: MachineRepository) => {
     return row;
   };
 
+  /** For writes: staff see the whole organization. */
+  const findInOrganization = async (actor: Actor, id: string) => {
+    const row = await repository.findById({ organizationId: actor.organizationId }, id);
+    if (!row) throw notFound("Machine");
+    return row;
+  };
+
   /** Another organization's customer gets the same answer as one that does not exist. */
   const checkCustomer = async (organizationId: string, customerId: string) => {
     const customer = await repository.findCustomer(organizationId, customerId);
@@ -189,6 +196,21 @@ export const createMachineService = (repository: MachineRepository) => {
         if (error instanceof DuplicateSerialNumber) throw serialInUse();
         throw error;
       }
+    },
+
+    /** Hides the machine from lists and the work order picker. Its history stays (US-10). */
+    async archive(actor: Actor, id: string): Promise<Machine> {
+      assertCan(actor.role, { machine: ["archive"] });
+      await findInOrganization(actor, id);
+      return toMachine(await repository.setArchived(actor.organizationId, id, true));
+    },
+
+    /** An archived customer's machine stays archived until the customer is restored. */
+    async restore(actor: Actor, id: string): Promise<Machine> {
+      assertCan(actor.role, { machine: ["archive"] });
+      const row = await findInOrganization(actor, id);
+      if (row.archivedAt) await checkCustomer(actor.organizationId, row.customer.id);
+      return toMachine(await repository.setArchived(actor.organizationId, id, false));
     },
   };
 };

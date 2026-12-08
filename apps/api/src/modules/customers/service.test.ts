@@ -24,6 +24,7 @@ const fakeRepository = () =>
     findById: vi.fn().mockResolvedValue(row),
     create: vi.fn().mockResolvedValue(row),
     update: vi.fn().mockResolvedValue(row),
+    setArchived: vi.fn().mockResolvedValue(row),
   }) satisfies CustomerRepository;
 
 const actor = (role: Actor["role"], customerId: string | null = null): Actor => ({

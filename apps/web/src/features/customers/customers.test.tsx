@@ -198,3 +198,55 @@ describe("technicians", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("archive and restore", () => {
+  it("asks first, then archives the customer and hides it from the list", async () => {
+    const router = renderAt("/customers/c-1/edit");
+
+    const panel = await screen.findByRole("dialog", { name: "Edit customer" });
+    await userEvent.click(await within(panel).findByRole("button", { name: "Archive" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Archive Nordic Bakery?" });
+    expect(within(confirm).getByText(/work orders and machines are kept/)).toBeDefined();
+
+    // Cancel leaves everything as it was.
+    await userEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    await userEvent.click(within(panel).getByRole("button", { name: "Archive" }));
+    const again = await screen.findByRole("alertdialog");
+    await userEvent.click(within(again).getByRole("button", { name: "Archive" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/customers"));
+    await waitFor(async () => expect(await names()).toEqual(["Berg Hotel", "Lund Café"]));
+  });
+
+  it("restores an archived customer from the panel", async () => {
+    renderAt("/customers/c-4/edit?includeArchived=true");
+
+    const panel = await screen.findByRole("dialog", { name: "Edit customer" });
+    expect(await within(panel).findByText(/Archived on Dec 1, 2026/)).toBeDefined();
+    expect(within(panel).queryByRole("button", { name: "Archive" })).toBeNull();
+    await userEvent.click(within(panel).getByRole("button", { name: "Restore" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const oldMill = (await tableRows()).find((row) => row.textContent?.includes("Old Mill AB"));
+    await waitFor(() => expect(oldMill?.textContent).not.toContain("Archived"));
+  });
+
+  it("shows an error in the panel when archiving fails", async () => {
+    server.use(
+      http.post("*/api/v1/customers/:id/archive", () => new HttpResponse(null, { status: 500 })),
+    );
+    renderAt("/customers/c-1/edit");
+
+    const panel = await screen.findByRole("dialog", { name: "Edit customer" });
+    await userEvent.click(await within(panel).findByRole("button", { name: "Archive" }));
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Archive" }),
+    );
+
+    expect(
+      await within(panel).findByText("The customer could not be archived. Please try again."),
+    ).toBeDefined();
+  });
+});

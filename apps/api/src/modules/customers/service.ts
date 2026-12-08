@@ -60,6 +60,13 @@ export const createCustomerService = (repository: CustomerRepository) => {
       : null;
   };
 
+  const setArchived = async (actor: Actor, id: string, archived: boolean) => {
+    assertCan(actor.role, { customer: ["archive"] });
+    const row = await repository.setArchived(actor.organizationId, id, archived);
+    if (!row) throw notFound("Customer");
+    return toCustomer(row);
+  };
+
   return {
     async list(actor: Actor, query: CustomerListQuery): Promise<Paginated<Customer>> {
       assertCan(actor.role, { customer: ["read"] });
@@ -98,6 +105,18 @@ export const createCustomerService = (repository: CustomerRepository) => {
       );
       if (!row) throw notFound("Customer");
       return toCustomer(row);
+    },
+
+    /**
+     * Hides the customer from lists and pickers. Its work orders and machines stay as they are;
+     * it just cannot get new ones (US-10).
+     */
+    async archive(actor: Actor, id: string): Promise<Customer> {
+      return setArchived(actor, id, true);
+    },
+
+    async restore(actor: Actor, id: string): Promise<Customer> {
+      return setArchived(actor, id, false);
     },
   };
 };

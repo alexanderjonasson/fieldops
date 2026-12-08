@@ -35,6 +35,16 @@ machinesRouter.patch("/machines/:id", async (req, res) => {
   res.json(await machineService.update(getActor(req), id, input));
 });
 
+machinesRouter.post("/machines/:id/archive", async (req, res) => {
+  const id = validate(idSchema, req.params.id);
+  res.json(await machineService.archive(getActor(req), id));
+});
+
+machinesRouter.post("/machines/:id/restore", async (req, res) => {
+  const id = validate(idSchema, req.params.id);
+  res.json(await machineService.restore(getActor(req), id));
+});
+
 machinesRouter.get("/machines/:id/history", async (req, res) => {
   const id = validate(idSchema, req.params.id);
   const query = validate(machineHistoryQuerySchema, req.query);
