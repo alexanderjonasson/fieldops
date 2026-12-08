@@ -120,7 +120,7 @@ export function CreateWorkOrderPage() {
           ) : null}
         </Field>
 
-        {/* shortcut: no machine picker until the machines API lands in FO-034 */}
+        {/* shortcut: no machine picker yet (the API takes machineId since FO-034), replaced in FO-035 */}
 
         <FormField id="title" name="title" label="Title" maxLength={200} error={errors.title} />
 
