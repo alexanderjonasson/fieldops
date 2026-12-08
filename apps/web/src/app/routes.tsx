@@ -6,6 +6,7 @@ import { SignUpPage } from "@/features/auth/sign-up-page";
 import { CustomerFormSheet } from "@/features/customers/customer-form-sheet";
 import { CustomerListPage } from "@/features/customers/customer-list-page";
 import { CreateWorkOrderPage } from "@/features/work-orders/create-work-order-page";
+import { MyOrdersPage } from "@/features/work-orders/my-orders-page";
 import { WorkOrderDetailPage } from "@/features/work-orders/work-order-detail-page";
 import { WorkOrderListPage } from "@/features/work-orders/work-order-list-page";
 import { PlaceholderPage } from "@/shared/ui/page";
@@ -16,6 +17,7 @@ import { NotFound, RequireRole, Root, StartRedirect } from "./root";
 const pages: Record<string, ReactNode> = {
   "/orders": <WorkOrderListPage />,
   "/customers": <CustomerListPage />,
+  "/my-orders": <MyOrdersPage />,
 };
 
 // Child routes rendered in a page's <Outlet />, such as a panel over a list.
@@ -28,7 +30,6 @@ const pageChildren: Record<string, RouteObject[]> = {
 
 // Which task builds each remaining page. Move it to `pages` when that task lands.
 const pageTask: Record<string, string> = {
-  "/my-orders": "FO-043",
   "/machines": "FO-035",
   "/members": "FO-036",
   "/portal": "FO-046",

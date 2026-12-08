@@ -12,7 +12,13 @@ import {
   workOrderEventsSchema,
   workOrderSchema,
 } from "@fieldops/shared";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
 import { toSearchParams } from "./list-query";
 
@@ -50,11 +56,13 @@ export const useCustomerOptions = () =>
 
 const workOrderKey = (id: string) => [...workOrdersQueryKey, "detail", id] as const;
 
-export const useWorkOrder = (id: string) =>
-  useQuery({
+export const workOrderQueryOptions = (id: string) =>
+  queryOptions({
     queryKey: workOrderKey(id),
     queryFn: ({ signal }) => apiClient(`/work-orders/${id}`, { schema: workOrderSchema, signal }),
   });
+
+export const useWorkOrder = (id: string) => useQuery(workOrderQueryOptions(id));
 
 export const useWorkOrderEvents = (id: string) =>
   useQuery({

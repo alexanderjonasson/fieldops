@@ -56,8 +56,6 @@ const workOrderNotFound = () => problem(404, "Work order not found", "NOT_FOUND"
 const versionConflict = () =>
   problem(409, "The work order was changed by someone else", "VERSION_CONFLICT");
 
-const actor = { id: me.user.id, name: me.user.name };
-
 /** Applies a change like the API: bumps the version and adds an event to the timeline. */
 const saveChange = (
   order: WorkOrder,
@@ -68,7 +66,7 @@ const saveChange = (
   Object.assign(order, change, { version: order.version + 1 });
   workOrderEvents.get(order.id)?.unshift({
     id: crypto.randomUUID(),
-    actor,
+    actor: { id: me.user.id, name: me.user.name },
     fromStatus,
     createdAt: new Date().toISOString(),
     ...event,
@@ -225,7 +223,10 @@ export const handlers = [
     const order = workOrders.find((o) => o.id === params.id);
     if (!order) return workOrderNotFound();
     if (order.version !== input.version) return versionConflict();
-    const status = nextStatus(order.status, input.action, { role: me.role, isAssignee: false });
+    const status = nextStatus(order.status, input.action, {
+      role: me.role,
+      isAssignee: order.assignee?.id === me.user.id,
+    });
     if (!status) return problem(409, "This status change is not allowed", "INVALID_TRANSITION");
     return saveChange(
       order,
