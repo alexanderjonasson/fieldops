@@ -22,19 +22,20 @@ import { formatDay } from "@/features/machines/format";
 import { useMe } from "@/features/session/use-me";
 import { useCustomerOptions } from "@/features/work-orders/api";
 import { ApiError } from "@/shared/api/api-error";
+import { focusAfterClose } from "@/shared/ui/focus-after-close";
 import { FormField } from "@/shared/ui/form-field";
 import { invitationLink, useCreateInvitation } from "./api";
 import { useCopy } from "./use-copy";
 
-/** Back to the members page, with focus on the visible "Invite" link that opened the panel. */
+/**
+ * Back to the members page, with focus on the visible "Invite" link that opened the panel. The
+ * panel is a route, so focus waits until the sheet has unmounted (see focusAfterClose).
+ */
 const useClosePanel = () => {
   const navigate = useNavigate();
   return () => {
     void navigate("/members");
-    requestAnimationFrame(() => {
-      const links = [...document.querySelectorAll<HTMLElement>('a[href="/members/invite"]')];
-      links.find((link) => link.getClientRects().length > 0)?.focus();
-    });
+    focusAfterClose('a[href="/members/invite"]');
   };
 };
 

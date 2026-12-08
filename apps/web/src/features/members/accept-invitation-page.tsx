@@ -253,6 +253,8 @@ function SignUpAndJoin({
           );
         } else if (fieldErrors.length > 0) {
           showErrors(toFieldErrors(fieldErrors));
+        } else if (error instanceof ApiError && error.status === 429) {
+          setFormError("Too many sign-ups from this network. Please try again in an hour.");
         } else {
           setFormError("Could not create your account. Please try again.");
         }

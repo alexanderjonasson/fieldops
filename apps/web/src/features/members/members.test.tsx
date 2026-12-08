@@ -210,6 +210,27 @@ describe("accept page", () => {
     ).toBe(`/sign-in?redirect=${encodeURIComponent("/invite/inv-ali")}`);
   });
 
+  it("says when there have been too many sign-ups from the network", async () => {
+    signedOut();
+    server.use(
+      http.post("*/api/v1/invites/:id/sign-up", () =>
+        HttpResponse.json(
+          { type: "about:blank", title: "Too many requests", status: 429, code: "RATE_LIMITED" },
+          { status: 429, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    renderAt("/invite/inv-ali");
+
+    await userEvent.type(await screen.findByLabelText("Your name"), "Ali K.");
+    await userEvent.type(screen.getByLabelText("Password"), "a-good-password");
+    await userEvent.click(screen.getByRole("button", { name: "Create account and join" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Too many sign-ups from this network. Please try again in an hour.",
+    );
+  });
+
   it("lets a signed-in user with the invited email join", async () => {
     signedInAs("owner", "ali.new@example.test");
     // The mock accept checks the default mock user, so answer for Ali here.
