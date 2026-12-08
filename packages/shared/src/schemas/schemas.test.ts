@@ -5,7 +5,12 @@ import {
   updateCustomerInputSchema,
 } from "./customers";
 import { problemDetailsSchema } from "./problem";
-import { createWorkOrderInputSchema, workOrderListQuerySchema } from "./work-orders";
+import { memberListQuerySchema } from "./members";
+import {
+  createWorkOrderInputSchema,
+  workOrderEventsSchema,
+  workOrderListQuerySchema,
+} from "./work-orders";
 
 describe("query schemas", () => {
   it("applies paging and sort defaults", () => {
@@ -73,5 +78,28 @@ describe("problem details", () => {
       errors: [{ path: "title", message: "Title is required" }],
     };
     expect(problemDetailsSchema.parse(problem)).toEqual(problem);
+  });
+});
+
+describe("members and timeline", () => {
+  it("filters members by a known role", () => {
+    expect(memberListQuerySchema.parse({ role: "technician" })).toMatchObject({
+      role: "technician",
+      page: 1,
+    });
+    expect(memberListQuerySchema.safeParse({ role: "boss" }).success).toBe(false);
+  });
+
+  it("allows a created event without a previous status", () => {
+    const event = {
+      id: "e-1",
+      type: "CREATED",
+      actor: { id: "u-1", name: "Maria" },
+      fromStatus: null,
+      toStatus: "NEW",
+      assignee: null,
+      createdAt: "2026-12-05T08:55:00.000Z",
+    };
+    expect(workOrderEventsSchema.parse({ items: [event] }).items).toEqual([event]);
   });
 });
