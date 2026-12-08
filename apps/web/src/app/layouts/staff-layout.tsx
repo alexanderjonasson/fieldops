@@ -1,6 +1,6 @@
 import type { MeResponse } from "@fieldops/shared";
 import { Menu } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Outlet } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { PageLoading } from "@/shared/ui/page";
 import { navForRole } from "../navigation";
 import { NavLinks } from "./nav-links";
 import { SkipLink } from "./skip-link";
@@ -63,7 +64,9 @@ export function StaffLayout({ me }: { me: MeResponse }) {
       </header>
 
       <main id="main" tabIndex={-1} className="min-w-0 px-4 py-6 outline-none md:px-8">
-        <Outlet />
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

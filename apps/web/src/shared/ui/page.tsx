@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Page title row: one h1 per page, optional actions on the right (wrap below on narrow screens). */
 export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
@@ -32,5 +33,16 @@ export function FullPageMessage({ title, children }: { title: string; children?:
       <h1 className="text-2xl font-semibold">{title}</h1>
       {children}
     </main>
+  );
+}
+
+/** Shown while a page's code is still downloading (routes are code-split, FO-061). */
+export function PageLoading() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <span className="sr-only">Loading…</span>
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-4 w-full max-w-xl" />
+    </div>
   );
 }

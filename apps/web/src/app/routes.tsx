@@ -3,17 +3,19 @@ import type { RouteObject } from "react-router";
 import { AuthLayout } from "@/features/auth/auth-layout";
 import { SignInPage } from "@/features/auth/sign-in-page";
 import { SignUpPage } from "@/features/auth/sign-up-page";
-import { CustomerFormSheet } from "@/features/customers/customer-form-sheet";
-import { CustomerListPage } from "@/features/customers/customer-list-page";
-import { MachineDetailPage } from "@/features/machines/machine-detail-page";
-import { MachineFormSheet } from "@/features/machines/machine-form-sheet";
-import { MachineListPage } from "@/features/machines/machine-list-page";
-import { CreateWorkOrderPage } from "@/features/work-orders/create-work-order-page";
-import { MyOrdersPage } from "@/features/work-orders/my-orders-page";
-import { WorkOrderDetailPage } from "@/features/work-orders/work-order-detail-page";
-import { WorkOrderListPage } from "@/features/work-orders/work-order-list-page";
 import { PlaceholderPage } from "@/shared/ui/page";
 import { navItems, staff } from "./navigation";
+import {
+  CreateWorkOrderPage,
+  CustomerFormSheet,
+  CustomerListPage,
+  MachineDetailPage,
+  MachineFormSheet,
+  MachineListPage,
+  MyOrdersPage,
+  WorkOrderDetailPage,
+  WorkOrderListPage,
+} from "./pages";
 import { NotFound, RequireRole, Root, StartRedirect } from "./root";
 
 // Pages that are built. Every other nav entry shows a placeholder.

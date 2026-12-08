@@ -1,6 +1,6 @@
 import type { MachineDetail, MachineHistoryItem } from "@fieldops/shared";
 import { ChevronRight, Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Link, Outlet, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,7 +52,10 @@ export function MachineDetailPage() {
   return (
     <>
       <MachineView machine={machine.data} />
-      <Outlet />
+      {/* The edit panel loads as its own chunk: keep the page on screen meanwhile. */}
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
     </>
   );
 }
