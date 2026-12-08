@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/shared/ui/page";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { statusLabel } from "@/shared/ui/status-label";
-import { useWorkOrders } from "./api";
+import { useTechnicians, useWorkOrders } from "./api";
 import { hasFilters, parseListQuery, toSearchParams } from "./list-query";
 
 const sortLabel: Record<WorkOrderListQuery["sort"], string> = {
@@ -28,6 +28,12 @@ export function WorkOrderListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = parseListQuery(searchParams);
   const orders = useWorkOrders(query);
+  const technicians = useTechnicians();
+  // A technician from a shared link may not be in the list (yet): keep the select on it anyway.
+  const unknownAssignee =
+    query.assigneeId !== undefined &&
+    query.assigneeId !== "me" &&
+    !technicians.data?.some((technician) => technician.userId === query.assigneeId);
 
   // Any filter change goes back to page 1, otherwise a narrower list can land on an empty page.
   const update = (patch: Partial<WorkOrderListQuery>) =>
@@ -93,7 +99,6 @@ export function WorkOrderListPage() {
           </NativeSelect>
         </Filter>
 
-        {/* shortcut: only "me" until GET /members lands in FO-036, then list every technician */}
         <Filter label="Assignee">
           <NativeSelect
             id="filter-assignee"
@@ -102,6 +107,16 @@ export function WorkOrderListPage() {
           >
             <NativeSelectOption value="">Anyone</NativeSelectOption>
             <NativeSelectOption value="me">Assigned to me</NativeSelectOption>
+            {technicians.data?.map((technician) => (
+              <NativeSelectOption key={technician.userId} value={technician.userId}>
+                {technician.name}
+              </NativeSelectOption>
+            ))}
+            {unknownAssignee ? (
+              <NativeSelectOption value={query.assigneeId}>
+                {technicians.isPending ? "Loading technicians…" : "Another technician"}
+              </NativeSelectOption>
+            ) : null}
           </NativeSelect>
         </Filter>
 

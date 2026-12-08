@@ -38,3 +38,15 @@ export const WorkOrderListPage = lazy(() =>
     default: m.WorkOrderListPage,
   })),
 );
+export const MembersPage = lazy(() =>
+  import("@/features/members/members-page").then((m) => ({ default: m.MembersPage })),
+);
+export const InviteSheet = lazy(() =>
+  import("@/features/members/invite-sheet").then((m) => ({ default: m.InviteSheet })),
+);
+// Public, but only reached through an invitation link: not worth the first download.
+export const AcceptInvitationPage = lazy(() =>
+  import("@/features/members/accept-invitation-page").then((m) => ({
+    default: m.AcceptInvitationPage,
+  })),
+);

@@ -1,6 +1,8 @@
 import type {
   Customer,
   ErrorCode,
+  InvitationPreview,
+  MeResponse,
   Machine,
   MachineDetail,
   UpdateMachineInput,
@@ -13,6 +15,10 @@ import type {
 } from "@fieldops/shared";
 import {
   assignWorkOrderInputSchema,
+  createInvitationInputSchema,
+  invitationListQuerySchema,
+  invitationSignUpInputSchema,
+  roleSchema,
   createChecklistItemInputSchema,
   updateChecklistItemInputSchema,
   createCustomerInputSchema,
@@ -35,7 +41,9 @@ import {
   checklists,
   customers,
   demoMe,
+  invitations,
   machines,
+  type MockInvitation,
   me,
   pastServices,
   members,
@@ -72,6 +80,47 @@ const problem = (status: number, title: string, code: ErrorCode, errors?: FieldE
 
 const validationFailed = (errors: FieldError[]) =>
   problem(400, "Validation failed", "VALIDATION_FAILED", errors);
+
+/**
+ * Dev aid: sessionStorage.setItem("fieldops.mockRole", "owner") and reload to view the mock app
+ * as another role, e.g. the members page, which only owners and admins see. Tests never set it.
+ */
+const mockMe = (): MeResponse => {
+  const role = roleSchema.safeParse(globalThis.sessionStorage?.getItem("fieldops.mockRole"));
+  return role.success ? { ...me, role: role.data } : me;
+};
+
+const invitationStatus = (invitation: MockInvitation): InvitationPreview["status"] =>
+  invitation.status !== "pending"
+    ? invitation.status
+    : Date.parse(invitation.expiresAt) > Date.now()
+      ? "pending"
+      : "expired";
+
+const invitationUnavailable = () =>
+  problem(410, "This invitation can no longer be used", "INVITATION_UNAVAILABLE");
+const invitationNotFound = () => problem(404, "Invitation not found", "NOT_FOUND");
+
+/** Joins the mock organization: marks the invitation used and answers the new MeResponse. */
+const join = (invitation: MockInvitation, user: MeResponse["user"]): MeResponse => {
+  invitation.status = "accepted";
+  if (!members.some((member) => member.userId === user.id)) {
+    members.push({
+      id: crypto.randomUUID(),
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      role: invitation.role,
+      customer: invitation.customer,
+    });
+  }
+  return {
+    user,
+    organization: me.organization,
+    role: invitation.role,
+    customerId: invitation.customer?.id ?? null,
+  };
+};
 
 const customerNotFound = () => problem(404, "Customer not found", "NOT_FOUND");
 const workOrderNotFound = () => problem(404, "Work order not found", "NOT_FOUND");
@@ -155,7 +204,7 @@ export const handlers = [
     return HttpResponse.json({ status: "ok" });
   }),
 
-  http.get("*/api/v1/me", () => HttpResponse.json(me)),
+  http.get("*/api/v1/me", () => HttpResponse.json(mockMe())),
 
   // Same rules as the API: archived hidden by default, search on name, org number, email
   // and phone, sorted by name.
@@ -509,8 +558,110 @@ export const handlers = [
 
   http.get("*/api/v1/members", ({ request }) => {
     const query = memberListQuerySchema.parse(queryOf(request));
-    const matches = members.filter((member) => !query.role || member.role === query.role);
+    const matches = members
+      .filter((member) => !query.role || member.role === query.role)
+      .sort((a, b) => a.name.localeCompare(b.name));
     return HttpResponse.json(page(matches, query.page, query.pageSize));
+  }),
+
+  // Invitations (FO-036): same rules as the API.
+  http.get("*/api/v1/invitations", ({ request }) => {
+    const query = invitationListQuerySchema.parse(queryOf(request));
+    const pending = invitations
+      .filter((invitation) => invitation.status === "pending")
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(({ status: _status, ...invitation }) => invitation);
+    return HttpResponse.json(page(pending, query.page, query.pageSize));
+  }),
+
+  http.post("*/api/v1/invitations", async ({ request }) => {
+    const parsed = createInvitationInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    const input = parsed.data;
+    const errors: FieldError[] = [];
+    if (input.role === "owner" && mockMe().role !== "owner") {
+      errors.push({ path: "role", message: "Only owners can invite owners" });
+    }
+    if (members.some((member) => member.email.toLowerCase() === input.email)) {
+      errors.push({ path: "email", message: "Already a member of this organization" });
+    } else if (
+      invitations.some((i) => i.email === input.email && invitationStatus(i) === "pending")
+    ) {
+      errors.push({
+        path: "email",
+        message: "Already invited. Revoke that invitation to create a new one.",
+      });
+    }
+    const customer = input.customerId
+      ? customers.find((c) => c.id === input.customerId)
+      : undefined;
+    if (input.customerId && !customer) {
+      errors.push({ path: "customerId", message: "Customer not found" });
+    } else if (customer?.archivedAt) {
+      errors.push({ path: "customerId", message: "Customer is archived" });
+    }
+    if (errors.length > 0) return validationFailed(errors);
+
+    const now = Date.now();
+    const invitation: MockInvitation = {
+      id: crypto.randomUUID(),
+      email: input.email,
+      role: input.role,
+      customer: customer ? { id: customer.id, name: customer.name } : null,
+      expiresAt: new Date(now + 7 * 86_400_000).toISOString(),
+      createdAt: new Date(now).toISOString(),
+      status: "pending",
+    };
+    invitations.push(invitation);
+    const { status: _status, ...body } = invitation;
+    return HttpResponse.json(body, { status: 201 });
+  }),
+
+  http.delete("*/api/v1/invitations/:id", ({ params }) => {
+    const invitation = invitations.find((i) => i.id === params.id);
+    if (!invitation) return invitationNotFound();
+    if (invitation.status === "pending") invitation.status = "canceled";
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/v1/invites/:id", ({ params }) => {
+    const invitation = invitations.find((i) => i.id === params.id);
+    if (!invitation) return invitationNotFound();
+    const preview: InvitationPreview = {
+      id: invitation.id,
+      organizationName: me.organization.name,
+      email: invitation.email,
+      role: invitation.role,
+      customerName: invitation.customer?.name ?? null,
+      status: invitationStatus(invitation),
+    };
+    return HttpResponse.json(preview);
+  }),
+
+  http.post("*/api/v1/invites/:id/accept", ({ params }) => {
+    const invitation = invitations.find((i) => i.id === params.id);
+    if (!invitation) return invitationNotFound();
+    if (invitationStatus(invitation) !== "pending") return invitationUnavailable();
+    const user = mockMe().user;
+    if (user.email.toLowerCase() !== invitation.email) {
+      return problem(403, "Not allowed", "FORBIDDEN");
+    }
+    return HttpResponse.json(join(invitation, user));
+  }),
+
+  http.post("*/api/v1/invites/:id/sign-up", async ({ params, request }) => {
+    const invitation = invitations.find((i) => i.id === params.id);
+    if (!invitation) return invitationNotFound();
+    if (invitationStatus(invitation) !== "pending") return invitationUnavailable();
+    const parsed = invitationSignUpInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    if (members.some((member) => member.email.toLowerCase() === invitation.email)) {
+      return validationFailed([
+        { path: "email", message: "This email already has an account. Sign in to accept." },
+      ]);
+    }
+    const user = { id: crypto.randomUUID(), name: parsed.data.name, email: invitation.email };
+    return HttpResponse.json(join(invitation, user), { status: 201 });
   }),
 
   // Demo mode (FO-050). The mock /me stays the regular dispatcher, so a reload leaves the demo.

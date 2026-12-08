@@ -1,0 +1,280 @@
+import type { Role } from "@fieldops/shared";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+import { renderAt, startMockServer } from "@/features/work-orders/test-utils";
+import { me } from "@/mocks/data";
+
+const server = startMockServer();
+
+const signedInAs = (role: Role, email = me.user.email) =>
+  server.use(
+    http.get("*/api/v1/me", () => HttpResponse.json({ ...me, role, user: { ...me.user, email } })),
+  );
+
+const signedOut = () =>
+  server.use(
+    http.get("*/api/v1/me", () =>
+      HttpResponse.json(
+        { type: "about:blank", title: "Sign in to continue", status: 401, code: "UNAUTHENTICATED" },
+        { status: 401, headers: { "Content-Type": "application/problem+json" } },
+      ),
+    ),
+  );
+
+const stubClipboard = () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  return writeText;
+};
+
+// jsdom ignores media queries, so the table and the mobile cards are both rendered: read the table.
+const memberRows = async () => {
+  const table = await screen.findByRole("table", { name: "Members" });
+  return within(table).getAllByRole<HTMLTableRowElement>("row").slice(1);
+};
+
+/** One pending invitation row, found by its email. */
+const invitationRow = async (email: string) =>
+  within((await screen.findByText(email)).closest("li")!);
+
+const invitationList = async () => {
+  const section = (await screen.findByRole("heading", { name: "Pending invitations" })).closest(
+    "section",
+  )!;
+  return within(section);
+};
+
+describe("members page", () => {
+  it("lists members with their role and customer, and the pending invitations", async () => {
+    signedInAs("owner");
+    renderAt("/members");
+
+    const jonas = (await memberRows()).find((row) => row.textContent?.includes("Jonas B."));
+    expect(jonas?.cells[1]?.textContent).toBe("Customer");
+    expect(jonas?.cells[2]?.textContent).toBe("Nordic Bakery");
+
+    const invitations = await invitationList();
+    expect(await invitations.findByText("ali.new@example.test")).toBeDefined();
+    expect(invitations.getByText(/^Customer for Lund Café · expires /)).toBeDefined();
+    expect(invitations.getByText(/^Dispatcher · expired /)).toBeDefined();
+    // Used invitations are not pending.
+    expect(invitations.queryByText("sara@example.test")).toBeNull();
+  });
+
+  it("copies an invitation link", async () => {
+    const writeText = stubClipboard();
+    signedInAs("admin");
+    renderAt("/members");
+
+    const row = await invitationRow("ali.new@example.test");
+    await userEvent.click(row.getByRole("button", { name: "Copy link for ali.new@example.test" }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/invite/inv-ali`);
+    expect(await row.findByText("Link for ali.new@example.test copied")).toBeDefined();
+  });
+
+  it("revokes an invitation after asking", async () => {
+    signedInAs("owner");
+    renderAt("/members");
+
+    const row = await invitationRow("ali.new@example.test");
+    await userEvent.click(
+      row.getByRole("button", { name: "Revoke invitation for ali.new@example.test" }),
+    );
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "Revoke the invitation for ali.new@example.test?",
+    });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Revoke" }));
+
+    await waitFor(() => expect(screen.queryByText("ali.new@example.test")).toBeNull());
+  });
+
+  it("is not available to dispatchers", async () => {
+    renderAt("/members");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeDefined();
+  });
+});
+
+describe("invite panel", () => {
+  it("needs a customer for customer users, then shows the link to copy", async () => {
+    const writeText = stubClipboard();
+    signedInAs("owner");
+    const router = renderAt("/members/invite");
+
+    const panel = await screen.findByRole("dialog", { name: "Invite member" });
+    await userEvent.type(within(panel).getByLabelText("Email"), "Lisa.Two@Cafe.example");
+    await userEvent.selectOptions(within(panel).getByLabelText("Role"), "Customer");
+    await userEvent.click(within(panel).getByRole("button", { name: "Create link" }));
+    expect(
+      await within(panel).findByText("Choose the customer this user belongs to"),
+    ).toBeDefined();
+
+    await within(panel).findByRole("option", { name: "Lund Café" });
+    await userEvent.selectOptions(within(panel).getByLabelText("Customer"), "Lund Café");
+    await userEvent.click(within(panel).getByRole("button", { name: "Create link" }));
+
+    const link = await within(panel).findByLabelText<HTMLInputElement>("Invitation link");
+    expect(link.value).toMatch(new RegExp(`^${window.location.origin}/invite/`));
+    expect(within(panel).getByText(/lisa\.two@cafe\.example/)).toBeDefined();
+    const copy = within(panel).getByRole("button", { name: "Copy link" });
+    await waitFor(() => expect(document.activeElement).toBe(copy));
+    await userEvent.click(copy);
+    expect(writeText).toHaveBeenCalledWith(link.value);
+
+    await userEvent.click(within(panel).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/members"));
+    expect(await (await invitationList()).findByText("lisa.two@cafe.example")).toBeDefined();
+  });
+
+  it("shows the API's field error for someone who is already a member", async () => {
+    signedInAs("owner");
+    renderAt("/members/invite");
+
+    const panel = await screen.findByRole("dialog", { name: "Invite member" });
+    await userEvent.type(within(panel).getByLabelText("Email"), "sara@example.test");
+    await userEvent.click(within(panel).getByRole("button", { name: "Create link" }));
+
+    expect(await within(panel).findByText("Already a member of this organization")).toBeDefined();
+    expect(within(panel).getByLabelText("Email").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("offers Owner only to owners", async () => {
+    signedInAs("admin");
+    renderAt("/members/invite");
+
+    const role = await within(
+      await screen.findByRole("dialog", { name: "Invite member" }),
+    ).findByLabelText("Role");
+    const options = within(role)
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+    expect(options).toEqual(["Admin", "Dispatcher", "Technician", "Customer"]);
+  });
+});
+
+describe("accept page", () => {
+  it("lets someone new sign up and join, then opens their start page", async () => {
+    signedOut();
+    let body: unknown;
+    server.events.on("request:start", async ({ request }) => {
+      if (request.url.endsWith("/sign-up")) body = await request.clone().json();
+    });
+    const router = renderAt("/invite/inv-ali");
+
+    expect(await screen.findByRole("heading", { name: "Join Nordic Service AB" })).toBeDefined();
+    expect(screen.getByText("as Technician")).toBeDefined();
+    expect((await screen.findByLabelText<HTMLInputElement>("Email")).value).toBe(
+      "ali.new@example.test",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Create account and join" }));
+    expect(await screen.findByText("Name is required")).toBeDefined();
+    expect(screen.getByText("At least 8 characters", { selector: "[id$=error]" })).toBeDefined();
+
+    await userEvent.type(screen.getByLabelText("Your name"), "Ali K.");
+    await userEvent.type(screen.getByLabelText("Password"), "a-good-password");
+    await userEvent.click(screen.getByRole("button", { name: "Create account and join" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/my-orders"));
+    expect(body).toEqual({ name: "Ali K.", password: "a-good-password" });
+    server.events.removeAllListeners();
+  });
+
+  it("offers sign-in for an email that already has an account", async () => {
+    signedOut();
+    server.use(
+      http.post("*/api/v1/invites/:id/sign-up", () =>
+        HttpResponse.json(
+          {
+            type: "about:blank",
+            title: "Validation failed",
+            status: 400,
+            code: "VALIDATION_FAILED",
+            errors: [{ path: "email", message: "This email already has an account." }],
+          },
+          { status: 400, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    renderAt("/invite/inv-ali");
+
+    await userEvent.type(await screen.findByLabelText("Your name"), "Ali K.");
+    await userEvent.type(screen.getByLabelText("Password"), "a-good-password");
+    await userEvent.click(screen.getByRole("button", { name: "Create account and join" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("ali.new@example.test already has an account.");
+    expect(
+      within(alert).getByRole("link", { name: "Sign in to accept" }).getAttribute("href"),
+    ).toBe(`/sign-in?redirect=${encodeURIComponent("/invite/inv-ali")}`);
+  });
+
+  it("says when there have been too many sign-ups from the network", async () => {
+    signedOut();
+    server.use(
+      http.post("*/api/v1/invites/:id/sign-up", () =>
+        HttpResponse.json(
+          { type: "about:blank", title: "Too many requests", status: 429, code: "RATE_LIMITED" },
+          { status: 429, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    renderAt("/invite/inv-ali");
+
+    await userEvent.type(await screen.findByLabelText("Your name"), "Ali K.");
+    await userEvent.type(screen.getByLabelText("Password"), "a-good-password");
+    await userEvent.click(screen.getByRole("button", { name: "Create account and join" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Too many sign-ups from this network. Please try again in an hour.",
+    );
+  });
+
+  it("lets a signed-in user with the invited email join", async () => {
+    signedInAs("owner", "ali.new@example.test");
+    // The mock accept checks the default mock user, so answer for Ali here.
+    server.use(
+      http.post("*/api/v1/invites/inv-ali/accept", () =>
+        HttpResponse.json({
+          ...me,
+          role: "technician",
+          user: { ...me.user, email: "ali.new@example.test" },
+        }),
+      ),
+    );
+    const router = renderAt("/invite/inv-ali");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Join Nordic Service AB" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/my-orders"));
+  });
+
+  it("tells a user signed in with another email to sign out first", async () => {
+    renderAt("/invite/inv-ali");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "This invitation is for ali.new@example.test, but you are signed in as maria@example.test.",
+    );
+    expect(screen.getByRole("button", { name: "Sign out and continue" })).toBeDefined();
+  });
+
+  it("says when an invitation expired, was used or does not exist", async () => {
+    renderAt("/invite/inv-expired");
+    expect(
+      await screen.findByRole("heading", { name: "This invitation has expired" }),
+    ).toBeDefined();
+    expect(screen.getByText("Ask Nordic Service AB for a new invitation.")).toBeDefined();
+  });
+
+  it("says when an invitation was already used", async () => {
+    renderAt("/invite/inv-used");
+    expect(
+      await screen.findByRole("heading", { name: "This invitation has already been used" }),
+    ).toBeDefined();
+  });
+
+  it("says when the link is wrong", async () => {
+    renderAt("/invite/no-such-invitation");
+    expect(await screen.findByRole("heading", { name: "Invitation not found" })).toBeDefined();
+  });
+});

@@ -2,6 +2,7 @@ import type {
   ChecklistItem,
   Customer,
   DemoRole,
+  Invitation,
   Machine,
   MachineHistoryItem,
   Member,
@@ -107,6 +108,67 @@ export const members: Member[] = [
     email: "sara@example.test",
     role: "technician",
     customer: null,
+  },
+  {
+    id: "m-eva",
+    userId: "u-eva",
+    name: "Eva N.",
+    email: "eva@example.test",
+    role: "owner",
+    customer: null,
+  },
+  {
+    id: "m-jonas",
+    userId: "u-jonas",
+    name: "Jonas B.",
+    email: "jonas@bakery.example",
+    role: "customer",
+    customer: { id: "c-1", name: "Nordic Bakery" },
+  },
+];
+
+const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+/** Like the invitations table: the stored status. "expired" is computed from expiresAt. */
+export type MockInvitation = Invitation & { status: "pending" | "accepted" | "canceled" };
+
+// Relative dates, so the pending ones stay valid whenever the mock runs.
+export const invitations: MockInvitation[] = [
+  {
+    id: "inv-ali",
+    email: "ali.new@example.test",
+    role: "technician",
+    customer: null,
+    expiresAt: daysFromNow(6),
+    createdAt: daysFromNow(-1),
+    status: "pending",
+  },
+  {
+    id: "inv-lisa",
+    email: "lisa@lundcafe.example",
+    role: "customer",
+    customer: { id: "c-2", name: "Lund Café" },
+    expiresAt: daysFromNow(5),
+    createdAt: daysFromNow(-2),
+    status: "pending",
+  },
+  {
+    id: "inv-expired",
+    email: "old.invite@example.test",
+    role: "dispatcher",
+    customer: null,
+    expiresAt: daysFromNow(-1),
+    createdAt: daysFromNow(-8),
+    status: "pending",
+  },
+  {
+    id: "inv-used",
+    email: "sara@example.test",
+    role: "technician",
+    customer: null,
+    expiresAt: daysFromNow(3),
+    createdAt: daysFromNow(-4),
+    status: "accepted",
   },
 ];
 
@@ -342,6 +404,8 @@ const initial = {
   customers: structuredClone(customers),
   machines: structuredClone(machines),
   workOrders: structuredClone(workOrders),
+  members: structuredClone(members),
+  invitations: structuredClone(invitations),
 };
 
 /** Handlers change the lists in place (create, edit). Tests call this so each starts fresh. */
@@ -350,6 +414,8 @@ export const resetMockData = () => {
   customers.splice(0, customers.length, ...structuredClone(initial.customers));
   machines.splice(0, machines.length, ...structuredClone(initial.machines));
   workOrders.splice(0, workOrders.length, ...structuredClone(initial.workOrders));
+  members.splice(0, members.length, ...structuredClone(initial.members));
+  invitations.splice(0, invitations.length, ...structuredClone(initial.invitations));
   seedEvents();
   seedChecklists();
   seedTimeEntries();
