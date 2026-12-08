@@ -80,17 +80,17 @@ describe("work order detail", () => {
   it("opens a reload dialog on a version conflict and never overwrites the other change", async () => {
     renderAt("/orders/wo-2");
     await heading("WO-1002 · Display error E12");
-    changeBySomeoneElse("wo-2", { status: "WAITING_FOR_PARTS" });
+    changeBySomeoneElse("wo-2", { status: "CANCELLED" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Mark completed" }));
+    await userEvent.click(screen.getByRole("button", { name: "Waiting for parts" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "This work order was changed" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Reload" }));
 
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    // The other person's change is on screen and the completion was not saved.
-    expect(await screen.findByRole("button", { name: "Resume work" })).toBeDefined();
-    expect(workOrders.find((order) => order.id === "wo-2")?.status).toBe("WAITING_FOR_PARTS");
+    // The other person's change is on screen, and the mock order kept it.
+    expect(await screen.findByText("Cancelled")).toBeDefined();
+    expect(workOrders.find((order) => order.id === "wo-2")?.status).toBe("CANCELLED");
   });
 
   it("closes the assign form and shows the reload dialog on a conflict", async () => {

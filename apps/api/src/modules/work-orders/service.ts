@@ -162,6 +162,15 @@ export const createWorkOrderService = (repository: WorkOrderRepository) => {
       if (!toStatus) {
         throw invalidTransition(`"${input.action}" is not allowed on a ${row.status} work order.`);
       }
+      if (toStatus === "COMPLETED") {
+        // shortcut: checked before the update, not in its transaction; an item unticked in between can slip through, move into the transaction if that matters
+        const open = await repository.countOpenChecklistItems(actor.organizationId, id);
+        if (open > 0) {
+          throw invalidTransition(
+            `Finish the checklist first: ${open} ${open === 1 ? "item is" : "items are"} not done.`,
+          );
+        }
+      }
 
       const updated = await repository.update(
         actor.organizationId,

@@ -22,8 +22,9 @@ import { useMe } from "@/features/session/use-me";
 import { ApiError, isVersionConflict } from "@/shared/api/api-error";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { statusLabel } from "@/shared/ui/status-label";
-import { useTransitionWorkOrder, useWorkOrder, useWorkOrderEvents } from "./api";
+import { useChecklist, useTransitionWorkOrder, useWorkOrder, useWorkOrderEvents } from "./api";
 import { AssignDialog } from "./assign-dialog";
+import { ChecklistSection } from "./checklist-section";
 import { VersionConflictDialog } from "./version-conflict-dialog";
 
 type StatusAction = Exclude<WorkOrderAction, "assign">;
@@ -39,6 +40,8 @@ const actionLabel: Record<Exclude<StatusAction, "cancel">, string> = {
 
 // Mirrors the API: the office can change the technician while the order is open.
 const reassignable = new Set<WorkOrder["status"]>(["ASSIGNED", "IN_PROGRESS", "WAITING_FOR_PARTS"]);
+
+const closedStatuses = new Set<WorkOrder["status"]>(["COMPLETED", "INVOICED", "CANCELLED"]);
 
 const isStaff = (role: string) => (staff as readonly string[]).includes(role);
 
@@ -115,6 +118,12 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
 
   const run = (action: StatusAction) => transition.mutate({ action, version: order.version });
 
+  // The API refuses COMPLETED with open items (FO-041); say so before the user tries.
+  const checklist = useChecklist(order.id);
+  const openItems = checklist.data?.filter((item) => !item.done).length ?? 0;
+  const isAssignee = me !== undefined && order.assignee?.id === me.user.id;
+  const office = me !== undefined && isStaff(me.role);
+
   return (
     <div className="grid gap-6">
       <BackLink />
@@ -137,7 +146,10 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
               <Button
                 key={action}
                 variant={index === 0 ? "default" : "outline"}
-                disabled={transition.isPending}
+                disabled={transition.isPending || (action === "complete" && openItems > 0)}
+                aria-describedby={
+                  action === "complete" && openItems > 0 ? "complete-blocked" : undefined
+                }
                 onClick={() => run(action)}
               >
                 {actionLabel[action]}
@@ -148,31 +160,45 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
             ) : null}
           </div>
         ) : null}
+        {statusActions.includes("complete") && openItems > 0 ? (
+          <p id="complete-blocked" className="text-sm text-muted-foreground">
+            Finish the checklist to mark the order completed ({openItems} left).
+          </p>
+        ) : null}
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <section aria-labelledby="details-heading" className="rounded-lg border p-4">
-          <h2 id="details-heading" className="mb-3 font-semibold">
-            Details
-          </h2>
-          <dl className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-            <Detail term="Customer">{order.customer.name}</Detail>
-            <Detail term="Machine">{order.machine?.name ?? "None"}</Detail>
-            <Detail term="Priority">{priorityLabel[order.priority]}</Detail>
-            <Detail term="Scheduled">
-              {order.scheduledFor ? formatDate(order.scheduledFor) : "Not scheduled"}
-            </Detail>
-            <Detail term="Assignee">
-              <span className="flex flex-wrap items-center gap-3">
-                {order.assignee?.name ?? "Unassigned"}
-                {canAssign ? <AssignDialog order={order} /> : null}
-              </span>
-            </Detail>
-            <Detail term="Description">
-              <span className="whitespace-pre-line">{order.description || "No description"}</span>
-            </Detail>
-          </dl>
-        </section>
+        <div className="grid content-start gap-6">
+          <section aria-labelledby="details-heading" className="rounded-lg border p-4">
+            <h2 id="details-heading" className="mb-3 font-semibold">
+              Details
+            </h2>
+            <dl className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+              <Detail term="Customer">{order.customer.name}</Detail>
+              <Detail term="Machine">{order.machine?.name ?? "None"}</Detail>
+              <Detail term="Priority">{priorityLabel[order.priority]}</Detail>
+              <Detail term="Scheduled">
+                {order.scheduledFor ? formatDate(order.scheduledFor) : "Not scheduled"}
+              </Detail>
+              <Detail term="Assignee">
+                <span className="flex flex-wrap items-center gap-3">
+                  {order.assignee?.name ?? "Unassigned"}
+                  {canAssign ? <AssignDialog order={order} /> : null}
+                </span>
+              </Detail>
+              <Detail term="Description">
+                <span className="whitespace-pre-line">{order.description || "No description"}</span>
+              </Detail>
+            </dl>
+          </section>
+
+          <ChecklistSection
+            workOrderId={order.id}
+            canPlan={office}
+            canTick={office || isAssignee}
+            closed={closedStatuses.has(order.status)}
+          />
+        </div>
 
         <Timeline orderId={order.id} />
       </div>
