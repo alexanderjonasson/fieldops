@@ -38,6 +38,7 @@ model User {
   assignedInEvents   WorkOrderEvent[] @relation("WorkOrderEventAssignee")
   checkedItems       ChecklistItem[]  @relation("ChecklistItemDoneBy")
   timeEntries        TimeEntry[]
+  customerAccess     CustomerAccess[]
 
   @@map("users")
 }
@@ -114,6 +115,7 @@ model Organization {
   workOrderEvents WorkOrderEvent[]
   checklistItems  ChecklistItem[]
   timeEntries     TimeEntry[]
+  customerAccess  CustomerAccess[]
   counter         OrgCounter?
 
   @@map("organizations")
@@ -147,6 +149,7 @@ model Invitation {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   inviter      User         @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  customer     InvitationCustomer?
 
   @@index([organizationId])
   @@index([email])
@@ -173,6 +176,8 @@ model Customer {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   workOrders   WorkOrder[]
   machines     Machine[]
+  access       CustomerAccess[]
+  invitations  InvitationCustomer[]
 
   @@index([organizationId, name])
   @@map("customers")
@@ -346,4 +351,36 @@ model TimeEntry {
 
   @@index([workOrderId, createdAt])
   @@map("time_entries")
+}
+
+// Links a customer user to the customer whose data they may see (ADR-006). Created when they
+// accept an invitation for role "customer" (FO-036). One customer per user per organization.
+model CustomerAccess {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  userId         String   @map("user_id")
+  customerId     String   @map("customer_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // NoAction like work orders: a customer with portal users cannot be deleted on its own.
+  customer     Customer     @relation(fields: [customerId], references: [id], onDelete: NoAction)
+
+  @@unique([organizationId, userId])
+  @@index([customerId])
+  @@map("customer_access")
+}
+
+// The customer a pending invitation for role "customer" is for. Its own table, so Better Auth's
+// invitations table keeps exactly the shape Better Auth expects (ADR-006).
+model InvitationCustomer {
+  invitationId String @id @map("invitation_id")
+  customerId   String @map("customer_id")
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  customer   Customer   @relation(fields: [customerId], references: [id], onDelete: NoAction)
+
+  @@index([customerId])
+  @@map("invitation_customers")
 }

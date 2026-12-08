@@ -22,4 +22,13 @@ export const memberRepository = {
     ]);
     return { items, total };
   },
+
+  /** The customer each customer user belongs to, by user id. */
+  async customersOf(organizationId: string, userIds: string[]) {
+    const rows = await prisma.customerAccess.findMany({
+      where: { organizationId, userId: { in: userIds } },
+      select: { userId: true, customer: { select: { id: true, name: true } } },
+    });
+    return new Map(rows.map((row) => [row.userId, row.customer]));
+  },
 };
