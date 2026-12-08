@@ -242,6 +242,39 @@ describe("GET and PATCH /api/v1/machines/:id", () => {
     expect(fieldPaths(response.body)).toEqual(["serialNumber"]);
   });
 
+  it("does not move a machine with work orders to another customer (FO-067)", async () => {
+    const { owner, customer } = await setup();
+    const other = await createCustomer(owner, "Lund Café");
+    const machine = await createMachine(owner, { customerId: customer.id, name: "Oven 2" });
+    await createOrder(owner, { customerId: customer.id, machineId: machine.id, title: "Pump" });
+
+    const response = await owner.agent
+      .patch(`/api/v1/machines/${machine.id}`)
+      .send({ customerId: other.id, name: "Oven 3" })
+      .expect(400);
+    expect(problem(response.body).errors).toEqual([
+      {
+        path: "customerId",
+        message: "Machine has work orders and cannot move to another customer",
+      },
+    ]);
+    const unchanged = machineSchema.parse(
+      (await owner.agent.get(`/api/v1/machines/${machine.id}`).expect(200)).body,
+    );
+    expect(unchanged).toMatchObject({ name: "Oven 2", customer: { id: customer.id } });
+
+    // Sending its own customer, as the edit panel does, is not a move.
+    const renamed = machineSchema.parse(
+      (
+        await owner.agent
+          .patch(`/api/v1/machines/${machine.id}`)
+          .send({ customerId: customer.id, name: "Oven 3" })
+          .expect(200)
+      ).body,
+    );
+    expect(renamed.name).toBe("Oven 3");
+  });
+
   it("does not let technicians update machines", async () => {
     const { owner, customer } = await setup();
     const machine = await createMachine(owner, { customerId: customer.id, name: "Oven 2" });

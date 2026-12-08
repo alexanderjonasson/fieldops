@@ -290,6 +290,16 @@ export const handlers = [
     if (!machine) return machineNotFound();
     const parsed = updateMachineInputSchema.safeParse(await request.json());
     if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    const moves =
+      parsed.data.customerId !== undefined && parsed.data.customerId !== machine.customer.id;
+    if (moves && workOrders.some((order) => order.machine?.id === machine.id)) {
+      return validationFailed([
+        {
+          path: "customerId",
+          message: "Machine has work orders and cannot move to another customer",
+        },
+      ]);
+    }
     // Validate on a copy, so a field error leaves the stored machine unchanged.
     const draft = structuredClone(machine);
     const errors = applyMachineInput(draft, parsed.data);
