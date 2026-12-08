@@ -1,6 +1,7 @@
 import type {
   ChecklistItem,
   Customer,
+  DemoRole,
   Machine,
   MachineHistoryItem,
   Member,
@@ -64,6 +65,20 @@ export const customers: Customer[] = [
     createdAt: "2026-10-01T09:00:00.000Z",
   },
 ];
+
+const demoUsers: Record<DemoRole, MeResponse["user"]> = {
+  dispatcher: me.user,
+  technician: { id: "u-ali", name: "Ali Technician", email: "ali@example.test" },
+  customer: { id: "u-bakery", name: "Nordic Bakery contact", email: "bakery@example.test" },
+};
+
+/** The session in a demo organization (FO-050), as each of the three demo users. */
+export const demoMe = (role: DemoRole): MeResponse => ({
+  user: demoUsers[role],
+  organization: { ...me.organization, name: "Demo Service AB", isDemo: true },
+  role,
+  customerId: role === "customer" ? "c-1" : null,
+});
 
 const ali = { id: "u-ali", name: "Ali K." };
 const sara = { id: "u-sara", name: "Sara L." };
