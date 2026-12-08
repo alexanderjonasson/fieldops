@@ -5,10 +5,12 @@ import {
   updateCustomerInputSchema,
 } from "./customers";
 import { problemDetailsSchema } from "./problem";
+import { memberListQuerySchema } from "./members";
 import {
   assignWorkOrderInputSchema,
   createWorkOrderInputSchema,
   transitionWorkOrderInputSchema,
+  workOrderEventsSchema,
   workOrderListQuerySchema,
 } from "./work-orders";
 
@@ -97,5 +99,28 @@ describe("assignment and transition inputs", () => {
       action: "complete",
       version: 3,
     });
+  });
+});
+
+describe("members and timeline", () => {
+  it("filters members by a known role", () => {
+    expect(memberListQuerySchema.parse({ role: "technician" })).toMatchObject({
+      role: "technician",
+      page: 1,
+    });
+    expect(memberListQuerySchema.safeParse({ role: "boss" }).success).toBe(false);
+  });
+
+  it("allows a created event without a previous status", () => {
+    const event = {
+      id: "e-1",
+      type: "CREATED",
+      actor: { id: "u-1", name: "Maria" },
+      fromStatus: null,
+      toStatus: "NEW",
+      assignee: null,
+      createdAt: "2026-12-05T08:55:00.000Z",
+    };
+    expect(workOrderEventsSchema.parse({ items: [event] }).items).toEqual([event]);
   });
 });
