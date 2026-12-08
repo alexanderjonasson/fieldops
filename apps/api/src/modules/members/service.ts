@@ -20,6 +20,8 @@ export const memberService = {
         name: member.user.name,
         email: member.user.email,
         role: roleSchema.parse(member.role),
+        // shortcut: no CustomerAccess table yet, replaced in FO-036
+        customer: null,
       })),
       page,
       pageSize,

@@ -7,6 +7,7 @@ const statusForCode: Record<ErrorCode, number> = {
   NOT_FOUND: 404,
   VERSION_CONFLICT: 409,
   INVALID_TRANSITION: 409,
+  INVITATION_UNAVAILABLE: 410,
   RATE_LIMITED: 429,
   INTERNAL: 500,
 };
