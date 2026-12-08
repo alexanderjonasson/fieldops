@@ -20,8 +20,10 @@ import { focusFirstError, toFieldErrors } from "@/features/auth/field-errors";
 import { FormAlert } from "@/features/auth/form-alert";
 import { useCustomerOptions } from "@/features/work-orders/api";
 import { ApiError } from "@/shared/api/api-error";
+import { ArchiveButton } from "@/shared/ui/archive-button";
 import { FormField } from "@/shared/ui/form-field";
-import { useCreateMachine, useMachine, useUpdateMachine } from "./api";
+import { useCreateMachine, useMachine, useSetMachineArchived, useUpdateMachine } from "./api";
+import { restoreMachineButtonId } from "./archived-banner";
 import { useCanEditMachines } from "./use-can-edit-machines";
 
 /**
@@ -34,10 +36,11 @@ const useClosePanel = (id: string | undefined) => {
   const [path, opener] = id
     ? [`/machines/${id}`, `a[href="/machines/${CSS.escape(id)}/edit"]`]
     : [`/machines${search}`, 'a[href^="/machines/new"]'];
-  return () => {
+  /** `focus`: another element to focus, when the opener is gone (Edit hides on archive). */
+  return (focus?: string) => {
     void navigate(path);
     requestAnimationFrame(() => {
-      const links = [...document.querySelectorAll<HTMLElement>(opener)];
+      const links = [...document.querySelectorAll<HTMLElement>(focus ?? opener)];
       links.find((link) => link.getClientRects().length > 0)?.focus();
     });
   };
@@ -71,7 +74,9 @@ export function MachineFormSheet() {
   );
 }
 
-function EditMachine({ id, onDone }: { id: string; onDone: () => void }) {
+type OnDone = (focus?: string) => void;
+
+function EditMachine({ id, onDone }: { id: string; onDone: OnDone }) {
   const machine = useMachine(id);
 
   if (machine.isPending) {
@@ -113,10 +118,11 @@ const readForm = (form: HTMLFormElement): Record<string, string> => {
   );
 };
 
-function MachineForm({ machine, onDone }: { machine?: Machine; onDone: () => void }) {
+function MachineForm({ machine, onDone }: { machine?: Machine; onDone: OnDone }) {
   const customers = useCustomerOptions();
   const create = useCreateMachine();
   const update = useUpdateMachine(machine?.id ?? "");
+  const archive = useSetMachineArchived(machine?.id ?? "");
   const save = machine ? update : create;
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldErrors<CreateMachineInput>>({});
@@ -142,7 +148,7 @@ function MachineForm({ machine, onDone }: { machine?: Machine; onDone: () => voi
     setErrors({});
 
     save.mutate(parsed.data, {
-      onSuccess: onDone,
+      onSuccess: () => onDone(),
       onError: (error) => {
         if (error instanceof ApiError && error.fieldErrors.length > 0) {
           showErrors(toFieldErrors(error.fieldErrors));
@@ -246,14 +252,32 @@ function MachineForm({ machine, onDone }: { machine?: Machine; onDone: () => voi
         />
       </Field>
 
-      {/* shortcut: no Archive button until FO-038 adds the archive endpoint */}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : machine ? "Save" : "Create machine"}
-        </Button>
+      <div className="flex flex-wrap justify-between gap-2">
+        {machine ? (
+          <ArchiveButton
+            name={machine.name}
+            description="It is hidden from lists and cannot get new work orders. Its service history is kept, and you can restore it at any time."
+            pending={archive.isPending}
+            onConfirm={() => {
+              setFormError(undefined);
+              // The machine page shows the archived banner: focus its Restore button.
+              archive.mutate(true, {
+                onSuccess: () => onDone(`#${restoreMachineButtonId}`),
+                onError: () => setFormError("The machine could not be archived. Please try again."),
+              });
+            }}
+          />
+        ) : (
+          <span />
+        )}
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={() => onDone()}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={save.isPending}>
+            {save.isPending ? "Saving…" : machine ? "Save" : "Create machine"}
+          </Button>
+        </div>
       </div>
     </form>
   );

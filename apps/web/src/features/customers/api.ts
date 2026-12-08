@@ -46,3 +46,16 @@ export const useUpdateCustomer = (id: string) => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: customersQueryKey }),
   });
 };
+
+/** Archive (true) or restore (false). Also refreshes the work order form's customer options. */
+export const useSetCustomerArchived = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (archived: boolean) =>
+      apiClient(`/customers/${encodeURIComponent(id)}/${archived ? "archive" : "restore"}`, {
+        method: "POST",
+        schema: customerSchema,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: customersQueryKey }),
+  });
+};

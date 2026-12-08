@@ -401,3 +401,87 @@ describe("another organization's machines", () => {
     expect(unchanged.name).toBe("Their oven");
   });
 });
+
+describe("POST /api/v1/machines/:id/archive and /restore", () => {
+  it("hides an archived machine by default and keeps its history", async () => {
+    const { owner, customer } = await setup();
+    const machine = await createMachine(owner, { customerId: customer.id, name: "Oven 2" });
+    const order = await createOrder(owner, {
+      customerId: customer.id,
+      machineId: machine.id,
+      title: "Yearly service",
+    });
+
+    const archived = machineSchema.parse(
+      (await owner.agent.post(`/api/v1/machines/${machine.id}/archive`).expect(200)).body,
+    );
+    expect(archived.archivedAt).not.toBeNull();
+
+    expect((await listMachines(owner)).total).toBe(0);
+    expect((await listMachines(owner, "?includeArchived=true")).total).toBe(1);
+    const history = paginatedMachineHistorySchema.parse(
+      (await owner.agent.get(`/api/v1/machines/${machine.id}/history`).expect(200)).body,
+    );
+    expect(history.items.map((item) => item.id)).toEqual([order.id]);
+
+    const blocked = await owner.agent
+      .post("/api/v1/work-orders")
+      .send({ customerId: customer.id, machineId: machine.id, title: "New job" })
+      .expect(400);
+    expect(problem(blocked.body).errors?.[0]?.message).toBe("Machine is archived");
+  });
+
+  it("keeps the first archive date, and restore brings the machine back", async () => {
+    const { owner, customer } = await setup();
+    const { id } = await createMachine(owner, { customerId: customer.id, name: "Oven 2" });
+
+    const first = await owner.agent.post(`/api/v1/machines/${id}/archive`).expect(200);
+    const again = await owner.agent.post(`/api/v1/machines/${id}/archive`).expect(200);
+    expect(machineSchema.parse(again.body).archivedAt).toBe(
+      machineSchema.parse(first.body).archivedAt,
+    );
+
+    const restored = await owner.agent.post(`/api/v1/machines/${id}/restore`).expect(200);
+    expect(machineSchema.parse(restored.body).archivedAt).toBeNull();
+    expect((await listMachines(owner)).items.map((m) => m.id)).toEqual([id]);
+  });
+
+  it("restores a machine only while its customer is active", async () => {
+    const { owner, customer } = await setup();
+    const { id } = await createMachine(owner, { customerId: customer.id, name: "Oven 2" });
+    await owner.agent.post(`/api/v1/machines/${id}/archive`).expect(200);
+    await owner.agent.post(`/api/v1/customers/${customer.id}/archive`).expect(200);
+
+    const response = await owner.agent.post(`/api/v1/machines/${id}/restore`).expect(400);
+    expect(problem(response.body).errors).toEqual([
+      { path: "customerId", message: "Customer is archived" },
+    ]);
+
+    await owner.agent.post(`/api/v1/customers/${customer.id}/restore`).expect(200);
+    await owner.agent.post(`/api/v1/machines/${id}/restore`).expect(200);
+  });
+
+  it("does not let technicians archive or restore", async () => {
+    const { owner, customer } = await setup();
+    const { id } = await createMachine(owner, { customerId: customer.id, name: "Oven 2" });
+    const technician = await signInAs("technician", owner.organizationId);
+
+    await technician.agent.post(`/api/v1/machines/${id}/archive`).expect(403);
+    await technician.agent.post(`/api/v1/machines/${id}/restore`).expect(403);
+  });
+
+  it("returns 404 for another organization's machine and leaves it alone", async () => {
+    const { owner } = await setup();
+    const other = await signUpOwner("Other Service AB");
+    const theirs = await createMachine(other, {
+      customerId: (await createCustomer(other, "Their Customer")).id,
+      name: "Their oven",
+    });
+
+    await owner.agent.post(`/api/v1/machines/${theirs.id}/archive`).expect(404);
+    await owner.agent.post(`/api/v1/machines/${theirs.id}/restore`).expect(404);
+
+    const unchanged = await prisma.machine.findUniqueOrThrow({ where: { id: theirs.id } });
+    expect(unchanged.archivedAt).toBeNull();
+  });
+});

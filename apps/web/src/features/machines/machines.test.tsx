@@ -282,3 +282,67 @@ describe("work order form", () => {
     server.events.removeAllListeners();
   });
 });
+
+describe("archive and restore", () => {
+  it("archives from the edit panel after asking, and keeps the history", async () => {
+    const router = renderAt("/machines/m-1/edit");
+
+    const panel = await screen.findByRole("dialog", { name: "Edit machine" });
+    await userEvent.click(await within(panel).findByRole("button", { name: "Archive" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Archive Oven 2?" });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Archive" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/machines/m-1"));
+    // The page is hidden from the accessibility tree until the panel has closed.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText(/^Archived on /)).toBeDefined();
+    expect(await screen.findByRole("button", { name: "Restore" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "New work order" })).toBeNull();
+    const history = await historyList();
+    expect(await history.findAllByRole("link")).toHaveLength(3);
+  });
+
+  it("restores from the banner on the machine page", async () => {
+    renderAt("/machines/m-5");
+
+    expect(await screen.findByText("Archived on Dec 1, 2026")).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+
+    const edit = await screen.findByRole("link", { name: "Edit" });
+    // The Restore button is gone: focus moves to Edit, not to the page body.
+    await waitFor(() => expect(document.activeElement).toBe(edit));
+    expect(screen.queryByText(/^Archived on /)).toBeNull();
+  });
+
+  it("says to restore the customer first when the API refuses", async () => {
+    server.use(
+      http.post("*/api/v1/machines/:id/restore", () =>
+        HttpResponse.json(
+          {
+            type: "about:blank",
+            title: "Validation failed",
+            status: 400,
+            code: "VALIDATION_FAILED",
+            errors: [{ path: "customerId", message: "Customer is archived" }],
+          },
+          { status: 400, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    renderAt("/machines/m-5");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Restore" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Nordic Bakery is archived. Restore the customer first.",
+    );
+  });
+
+  it("shows technicians the banner without Restore", async () => {
+    signedInAsTechnician();
+    renderAt("/machines/m-5");
+
+    expect(await screen.findByText("Archived on Dec 1, 2026")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+  });
+});

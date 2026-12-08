@@ -197,6 +197,17 @@ export const handlers = [
     return HttpResponse.json(customer);
   }),
 
+  // Archive keeps the first date. Machines and work orders stay as they are.
+  http.post("*/api/v1/customers/:id/:action", ({ params }) => {
+    const customer = customers.find((c) => c.id === params.id);
+    if (!customer || (params.action !== "archive" && params.action !== "restore")) {
+      return customerNotFound();
+    }
+    customer.archivedAt =
+      params.action === "archive" ? (customer.archivedAt ?? new Date().toISOString()) : null;
+    return HttpResponse.json(customer);
+  }),
+
   // Same rules as the API: archived hidden by default, search on name, model and serial
   // number, filter by customer, sorted by name.
   http.get("*/api/v1/machines", ({ request }) => {
@@ -282,6 +293,23 @@ export const handlers = [
     const errors = applyMachineInput(draft, parsed.data);
     if (errors) return validationFailed(errors);
     Object.assign(machine, draft);
+    return HttpResponse.json(machine);
+  }),
+
+  // Archive keeps the first date; restore needs the machine's customer to be active.
+  http.post("*/api/v1/machines/:id/:action", ({ params }) => {
+    const machine = machines.find((m) => m.id === params.id);
+    if (!machine) return machineNotFound();
+    if (params.action === "archive") {
+      machine.archivedAt ??= new Date().toISOString();
+    } else if (params.action === "restore") {
+      if (machine.archivedAt && customers.find((c) => c.id === machine.customer.id)?.archivedAt) {
+        return validationFailed([{ path: "customerId", message: "Customer is archived" }]);
+      }
+      machine.archivedAt = null;
+    } else {
+      return machineNotFound();
+    }
     return HttpResponse.json(machine);
   }),
 

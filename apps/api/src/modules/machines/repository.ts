@@ -130,6 +130,18 @@ export const machineRepository = {
     return count === 0 ? null : this.findById({ organizationId }, id);
   },
 
+  /** Archives or restores. Archiving an archived machine keeps the first archivedAt. */
+  async setArchived(organizationId: string, id: string, archived: boolean): Promise<MachineRow> {
+    await prisma.machine.updateMany({
+      where: { organizationId, id, archivedAt: archived ? null : { not: null } },
+      data: { archivedAt: archived ? new Date() : null },
+    });
+    return prisma.machine.findFirstOrThrow({
+      where: { organizationId, id },
+      include: machineInclude,
+    });
+  },
+
   /**
    * A machine's work orders, newest first. `assigneeId` narrows it for technicians, who only
    * see their own orders everywhere else too. Call only after the machine passed the scope check.

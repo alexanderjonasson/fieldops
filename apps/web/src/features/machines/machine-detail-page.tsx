@@ -1,6 +1,6 @@
 import type { MachineDetail, MachineHistoryItem } from "@fieldops/shared";
 import { ChevronRight, Plus } from "lucide-react";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Link, Outlet, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,6 +8,7 @@ import { formatMinutes } from "@/features/work-orders/format-minutes";
 import { ApiError } from "@/shared/api/api-error";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { historyPageSize, useMachine, useMachineHistory } from "./api";
+import { ArchivedBanner } from "./archived-banner";
 import { formatDay, formatPlainDate } from "./format";
 import { useCanEditMachines } from "./use-can-edit-machines";
 
@@ -102,17 +103,29 @@ function MachineView({ machine }: { machine: MachineDetail }) {
     machineId: machine.id,
   }).toString()}`;
 
+  // After Restore the banner and its button are gone: Edit takes their place, so focus it
+  // rather than leave focus on the page body.
+  const editRef = useRef<HTMLAnchorElement>(null);
+  const wasArchived = useRef(Boolean(machine.archivedAt));
+  useEffect(() => {
+    if (wasArchived.current && !machine.archivedAt && document.activeElement === document.body) {
+      editRef.current?.focus();
+    }
+    wasArchived.current = Boolean(machine.archivedAt);
+  }, [machine.archivedAt]);
+
   return (
     <div className="grid gap-6">
       <Breadcrumb machine={machine} />
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{machine.name}</h1>
-        {/* shortcut: archived banner and Restore come with FO-038 */}
         {canEdit && !machine.archivedAt ? (
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
-              <Link to={`/machines/${machine.id}/edit`}>Edit</Link>
+              <Link ref={editRef} to={`/machines/${machine.id}/edit`}>
+                Edit
+              </Link>
             </Button>
             <Button asChild>
               <Link to={newOrderPath}>
@@ -123,6 +136,10 @@ function MachineView({ machine }: { machine: MachineDetail }) {
           </div>
         ) : null}
       </header>
+
+      {machine.archivedAt ? (
+        <ArchivedBanner machine={machine} archivedAt={machine.archivedAt} canRestore={canEdit} />
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <div className="grid content-start gap-6">
