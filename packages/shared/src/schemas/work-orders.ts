@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { workOrderActionSchema } from "../work-order-status";
 import { idSchema, isoDateTimeSchema, paginated, paginationQuerySchema } from "./common";
 
 export const workOrderStatusSchema = z.enum([
@@ -61,10 +62,34 @@ export const workOrderSortSchema = z.enum(["createdAt", "-createdAt", "number", 
 
 export const workOrderListQuerySchema = paginationQuerySchema.extend({
   status: workOrderStatusSchema.optional(),
-  /** A member id, or "me" for the signed-in user. */
+  /** A user id, or "me" for the signed-in user. */
   assigneeId: idSchema.optional(),
   customerId: idSchema.optional(),
   q: z.string().trim().min(1).optional(),
   sort: workOrderSortSchema.default("-createdAt"),
 });
 export type WorkOrderListQuery = z.infer<typeof workOrderListQuerySchema>;
+
+/** The version the client read: a stale one is rejected with 409 VERSION_CONFLICT (ADR-010). */
+const versionSchema = z.number().int().min(0);
+
+/**
+ * POST /work-orders/:id/assign. Assigns, or reassigns, a technician. A NEW order becomes
+ * ASSIGNED; an order already in progress keeps its status.
+ */
+export const assignWorkOrderInputSchema = z.object({
+  /** User id of a technician in the same organization. */
+  assigneeId: idSchema,
+  version: versionSchema,
+});
+export type AssignWorkOrderInput = z.infer<typeof assignWorkOrderInputSchema>;
+
+/**
+ * POST /work-orders/:id/transitions. Every status change except assignment, which has its own
+ * endpoint because it also needs a technician. Allowed actions come from the status machine.
+ */
+export const transitionWorkOrderInputSchema = z.object({
+  action: workOrderActionSchema.exclude(["assign"]),
+  version: versionSchema,
+});
+export type TransitionWorkOrderInput = z.infer<typeof transitionWorkOrderInputSchema>;
