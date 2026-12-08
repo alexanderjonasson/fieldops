@@ -10,6 +10,8 @@ import type {
 } from "@fieldops/shared";
 import {
   assignWorkOrderInputSchema,
+  createChecklistItemInputSchema,
+  updateChecklistItemInputSchema,
   createCustomerInputSchema,
   createWorkOrderInputSchema,
   customerListQuerySchema,
@@ -20,7 +22,7 @@ import {
   workOrderListQuerySchema,
 } from "@fieldops/shared";
 import { http, HttpResponse } from "msw";
-import { customers, me, members, workOrderEvents, workOrders } from "./data";
+import { checklists, customers, me, members, workOrderEvents, workOrders } from "./data";
 
 const page = <T>(items: T[], pageNumber: number, pageSize: number): Paginated<T> => ({
   items: items.slice((pageNumber - 1) * pageSize, pageNumber * pageSize),
@@ -228,11 +230,56 @@ export const handlers = [
       isAssignee: order.assignee?.id === me.user.id,
     });
     if (!status) return problem(409, "This status change is not allowed", "INVALID_TRANSITION");
+    if (status === "COMPLETED" && checklists.get(order.id)?.some((item) => !item.done)) {
+      return problem(409, "Finish the checklist first", "INVALID_TRANSITION");
+    }
     return saveChange(
       order,
       { status, ...(status === "COMPLETED" ? { completedAt: new Date().toISOString() } : {}) },
       { type: "STATUS_CHANGED", toStatus: status, assignee: null },
     );
+  }),
+
+  http.get("*/api/v1/work-orders/:id/checklist", ({ params }) => {
+    if (!workOrders.some((o) => o.id === params.id)) return workOrderNotFound();
+    return HttpResponse.json({ items: checklists.get(String(params.id)) ?? [] });
+  }),
+
+  http.post("*/api/v1/work-orders/:id/checklist", async ({ params, request }) => {
+    const { label } = createChecklistItemInputSchema.parse(await request.json());
+    const item = { id: crypto.randomUUID(), label, done: false, doneBy: null, doneAt: null };
+    const id = String(params.id);
+    checklists.set(id, [...(checklists.get(id) ?? []), item]);
+    return HttpResponse.json(item, { status: 201 });
+  }),
+
+  http.patch("*/api/v1/work-orders/:id/checklist/:itemId", async ({ params, request }) => {
+    const input = updateChecklistItemInputSchema.parse(await request.json());
+    const item = checklists.get(String(params.id))?.find((i) => i.id === params.itemId);
+    if (!item) return problem(404, "Checklist item not found", "NOT_FOUND");
+    if (input.label !== undefined) item.label = input.label;
+    if (input.done !== undefined && input.done !== item.done) {
+      Object.assign(
+        item,
+        input.done
+          ? {
+              done: true,
+              doneBy: { id: me.user.id, name: me.user.name },
+              doneAt: new Date().toISOString(),
+            }
+          : { done: false, doneBy: null, doneAt: null },
+      );
+    }
+    return HttpResponse.json(item);
+  }),
+
+  http.delete("*/api/v1/work-orders/:id/checklist/:itemId", ({ params }) => {
+    const id = String(params.id);
+    checklists.set(
+      id,
+      (checklists.get(id) ?? []).filter((item) => item.id !== params.itemId),
+    );
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.get("*/api/v1/members", ({ request }) => {

@@ -5,6 +5,7 @@ import { auth } from "./auth";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { requestLogger } from "./middleware/request-logger";
 import { authRouter } from "./modules/auth/routes";
+import { checklistRouter } from "./modules/checklist/routes";
 import { customersRouter } from "./modules/customers/routes";
 import { membersRouter } from "./modules/members/routes";
 import { workOrdersRouter } from "./modules/work-orders/routes";
@@ -28,6 +29,7 @@ app.use("/api/v1", authRouter);
 app.use("/api/v1", customersRouter);
 app.use("/api/v1", membersRouter);
 app.use("/api/v1", workOrdersRouter);
+app.use("/api/v1", checklistRouter);
 
 // Last: unknown API paths, then every error becomes problem+json (ADR-008).
 app.use("/api", notFoundHandler);

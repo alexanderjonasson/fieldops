@@ -1,11 +1,15 @@
 import type {
   AssignWorkOrderInput,
+  CreateChecklistItemInput,
+  UpdateChecklistItemInput,
   CreateWorkOrderInput,
   TransitionWorkOrderInput,
   WorkOrder,
   WorkOrderListQuery,
 } from "@fieldops/shared";
 import {
+  checklistItemSchema,
+  checklistSchema,
   paginatedCustomersSchema,
   paginatedMembersSchema,
   paginatedWorkOrdersSchema,
@@ -116,3 +120,50 @@ export const useTechnicians = () =>
       }),
     select: (data) => data.items,
   });
+
+const checklistKey = (id: string) => [...workOrderKey(id), "checklist"] as const;
+
+export const useChecklist = (workOrderId: string) =>
+  useQuery({
+    queryKey: checklistKey(workOrderId),
+    queryFn: ({ signal }) =>
+      apiClient(`/work-orders/${workOrderId}/checklist`, { schema: checklistSchema, signal }),
+    select: (data) => data.items,
+  });
+
+/** Checklist changes refetch only the checklist: they do not touch the order or its version. */
+const useChecklistMutation = <TInput>(
+  workOrderId: string,
+  mutationFn: (input: TInput) => Promise<unknown>,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: checklistKey(workOrderId) }),
+  });
+};
+
+export const useAddChecklistItem = (workOrderId: string) =>
+  useChecklistMutation(workOrderId, (input: CreateChecklistItemInput) =>
+    apiClient(`/work-orders/${workOrderId}/checklist`, {
+      method: "POST",
+      body: input,
+      schema: checklistItemSchema,
+    }),
+  );
+
+export const useUpdateChecklistItem = (workOrderId: string) =>
+  useChecklistMutation(
+    workOrderId,
+    ({ itemId, ...input }: UpdateChecklistItemInput & { itemId: string }) =>
+      apiClient(`/work-orders/${workOrderId}/checklist/${itemId}`, {
+        method: "PATCH",
+        body: input,
+        schema: checklistItemSchema,
+      }),
+  );
+
+export const useDeleteChecklistItem = (workOrderId: string) =>
+  useChecklistMutation(workOrderId, (itemId: string) =>
+    apiClient(`/work-orders/${workOrderId}/checklist/${itemId}`, { method: "DELETE" }),
+  );

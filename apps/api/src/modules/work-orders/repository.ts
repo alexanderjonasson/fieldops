@@ -117,6 +117,11 @@ export const workOrderRepository = {
     });
   },
 
+  /** Checklist items not ticked yet: an order with any of them cannot be COMPLETED (FO-041). */
+  countOpenChecklistItems(organizationId: string, workOrderId: string): Promise<number> {
+    return prisma.checklistItem.count({ where: { organizationId, workOrderId, doneAt: null } });
+  },
+
   async isTechnician(organizationId: string, userId: string): Promise<boolean> {
     const member = await prisma.member.findUnique({
       where: { organizationId_userId: { organizationId, userId } },

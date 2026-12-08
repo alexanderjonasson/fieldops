@@ -1,4 +1,11 @@
-import type { Customer, Member, MeResponse, WorkOrder, WorkOrderEvent } from "@fieldops/shared";
+import type {
+  ChecklistItem,
+  Customer,
+  Member,
+  MeResponse,
+  WorkOrder,
+  WorkOrderEvent,
+} from "@fieldops/shared";
 
 export const me: MeResponse = {
   user: { id: "u-maria", name: "Maria Dispatcher", email: "maria@example.test" },
@@ -158,6 +165,21 @@ const seedEvents = () => {
 };
 seedEvents();
 
+/** Checklist per order id. WO-1002 matches docs/design/order-detail.svg: 2 of 4 done. */
+export const checklists = new Map<string, ChecklistItem[]>();
+const seedChecklists = () => {
+  checklists.clear();
+  const done = { done: true, doneBy: ali, doneAt: "2026-12-05T13:45:00.000Z" };
+  const open = { done: false, doneBy: null, doneAt: null };
+  checklists.set("wo-2", [
+    { id: "ci-1", label: "Read error log", ...done },
+    { id: "ci-2", label: "Check power supply", ...done },
+    { id: "ci-3", label: "Replace control board", ...open },
+    { id: "ci-4", label: "Test run 10 min", ...open },
+  ]);
+};
+seedChecklists();
+
 const initial = {
   me: structuredClone(me),
   customers: structuredClone(customers),
@@ -170,4 +192,5 @@ export const resetMockData = () => {
   customers.splice(0, customers.length, ...structuredClone(initial.customers));
   workOrders.splice(0, workOrders.length, ...structuredClone(initial.workOrders));
   seedEvents();
+  seedChecklists();
 };
