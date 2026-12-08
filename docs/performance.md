@@ -2,12 +2,12 @@
 
 The targets from the project plan (section 13). This file says how each one is measured, and records the results.
 
-| Target                                        | How it is measured            | Latest result   |
-| --------------------------------------------- | ----------------------------- | --------------- |
-| Initial JavaScript under 250 KB gzip          | `npm run check:bundle`, in CI | 151 KB ✅       |
-| API list with 1 000 orders under 300 ms (p95) | `npm run perf:api`, by hand   | 8 ms at most ✅ |
-| No unbounded lists (`pageSize` at most 100)   | the shared contract           | ✅              |
-| Lighthouse 90+ desktop, 80+ mobile            | Lighthouse, by hand (below)   | 100 / 100 ✅    |
+| Target                                        | How it is measured            | Latest result    |
+| --------------------------------------------- | ----------------------------- | ---------------- |
+| Initial JavaScript under 250 KB gzip          | `npm run check:bundle`, in CI | 151 KB ✅        |
+| API list with 1 000 orders under 300 ms (p95) | `npm run perf:api`, by hand   | 22 ms at most ✅ |
+| No unbounded lists (`pageSize` at most 100)   | the shared contract           | ✅               |
+| Lighthouse 90+ desktop, 80+ mobile            | Lighthouse, by hand (below)   | 100 / 100 ✅     |
 
 ## Bundle size: `npm run check:bundle`
 
@@ -24,13 +24,14 @@ npm run check:bundle
 
 ```sh
 npm run db:up
+npm run db:seed        # once: the seeded organization with 1 000 work orders
 npm run dev:api        # in another terminal
 npm run perf:api
 ```
 
 **What it does**
 
-- It signs up a new organization, creates 3 customers and 1 000 work orders through the API, and warms up.
+- It signs in as the seeded dispatcher (`npm run db:seed`, below), only reads, and warms up.
 - Then it sends 50 requests to each list scenario and prints p50, p95 and max for each.
 - It exits with an error if any p95 is 300 ms or more.
 
@@ -46,12 +47,34 @@ npm run perf:api
 **Settings**
 
 - `PERF_API_URL` (default `http://localhost:3000`) points it at another local API.
-- `PERF_ORDERS` and `PERF_RUNS` change the number of orders and of requests per scenario.
-- `PERF_WEB_ORIGIN` (default `http://localhost:5173`) must match the API's `WEB_ORIGIN`, which sign-up checks.
+- `PERF_RUNS` changes the number of requests per scenario. For more orders, seed with `SEED_ORDERS`.
+- `PERF_EMAIL` signs in as another seeded user, and `SEED_PASSWORD` must match the seed's.
+- `PERF_WEB_ORIGIN` (default `http://localhost:5173`) must match the API's `WEB_ORIGIN`, which sign-in checks.
 - They are read from the shell, not from `.env`.
-- The script refuses any host other than localhost, so it can never seed a shared or production database.
+- The script refuses any host other than localhost.
 
 It is not in CI. Timings on shared runners vary too much to fail a build on.
+
+## Seed data: `npm run db:seed` (FO-056)
+
+One organization, "Nordic Service AB", with a year of realistic history:
+
+- **People:** an owner, an admin, 2 dispatchers and 8 technicians. All have the password `fieldops-seed` (`SEED_PASSWORD` changes it). For example:
+  - Anna Lind (owner): `anna.lind@seed.fieldops.test`
+  - Maria Holm (dispatcher): `maria.holm@seed.fieldops.test`
+  - Ali Karimi (technician): `ali.karimi@seed.fieldops.test`
+- **Customers and machines:** 40 customers (2 archived) and 1 to 5 machines each, with models, serial numbers and locations.
+- **Work orders:** 1 000 by default (`SEED_ORDERS` changes it).
+  - Mostly invoiced when older than a month, mostly open this week.
+  - Each one has events that follow the status machine, a checklist (all done when completed) and time entries.
+
+**Behaviour**
+
+- **Deterministic:** the same size gives the same names, statuses and dates. Only the IDs change.
+- **Running it again** replaces the seeded organization and its users, and leaves other data alone.
+- **It refuses any database that is not on localhost**, and `NODE_ENV=production`.
+- **Customer users** come with FO-036, which adds the link to a customer.
+- **Tests:** `apps/api/src/db/seed-data.test.ts` checks that every history is a valid path through the status machine.
 
 ## Lighthouse
 
@@ -106,9 +129,24 @@ npx lighthouse https://fieldops-drab-three.vercel.app/sign-in --preset=desktop
 | last page (50)   |      5 |      6 |      7 |
 | page of 100      |      5 |      6 |      7 |
 
+**API with the seed (FO-056), 1 000 orders, 50 requests each**
+
+Same machine, `npm run dev:api`. The orders now have machines, assignees, events, checklists and time entries, so each row joins more data than the script's own orders did.
+
+| Scenario         | p50 ms | p95 ms | max ms |
+| ---------------- | -----: | -----: | -----: |
+| default list     |      8 |     10 |     13 |
+| status filter    |      8 |     10 |     12 |
+| customer filter  |      8 |      9 |     10 |
+| search by title  |     12 |     14 |     17 |
+| search by number |     13 |     18 |     19 |
+| oldest first     |      9 |     11 |     11 |
+| last page (50)   |     12 |     14 |     15 |
+| page of 100      |     16 |     22 |     22 |
+
 **Caveats**
 
 - These are local numbers, without network latency.
 - In production, the API on Render and the database on Neon are in different networks. That adds a round trip per query, but should stay well under 300 ms on a warm server.
 - A cold start on Render's free plan is exempt from the targets (US-41).
-- The seed is the script's own until Niklas's realistic data seed (FO-056) lands.
+- From FO-056 the script measures the seeded organization instead of its own simple orders.

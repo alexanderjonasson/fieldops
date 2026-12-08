@@ -23,6 +23,7 @@ Run everything from the repo root.
 npm install                 # also generates the Prisma client
 npm run db:up               # Postgres in Docker (compose.yaml)
 npm run db:migrate          # prisma migrate dev
+npm run db:seed             # local only: one organization, 1 000 work orders (FO-056)
 npm run dev:api             # API on :3000
 npm run dev:web             # web on :5173, proxies /api to :3000
 npm run dev:web:mock        # web with MSW, no API needed

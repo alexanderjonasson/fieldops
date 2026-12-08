@@ -17,6 +17,7 @@ npm install                # also generates the Prisma client
 cp .env.example .env       # defaults match docker compose
 npm run db:up              # start Postgres (waits until healthy)
 npm run db:migrate         # apply migrations (prisma migrate dev)
+npm run db:seed            # optional: a demo organization with 1 000 work orders
 npm run dev:api            # API on http://localhost:3000
 ```
 

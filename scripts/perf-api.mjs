@@ -1,28 +1,29 @@
-// FO-058: times the work order list against a local API with 1 000 orders.
+// FO-058: times the work order list against a local API with the seeded organization (FO-056).
 // Target (project plan, section 13): p95 under 300 ms on a warm server.
 //
+//   npm run db:seed          # 1 000 realistic work orders, SEED_ORDERS for more
 //   npm run dev:api          # or any local API on PERF_API_URL
 //   npm run perf:api
 //
-// It signs up a new organization, so it never touches existing data, and it only runs against
-// localhost: seeding 1 000 orders is not something to do to a shared or production database.
-// shortcut: seeds its own orders through the API, switch to the FO-056 seed when it lands.
+// It signs in as the seeded dispatcher and only reads. It only runs against localhost.
 
 const baseUrl = process.env.PERF_API_URL ?? "http://localhost:3000";
 const origin = process.env.PERF_WEB_ORIGIN ?? "http://localhost:5173";
-const orderCount = Number(process.env.PERF_ORDERS ?? 1000);
+const email = process.env.PERF_EMAIL ?? "maria.holm@seed.fieldops.test";
+const password = process.env.SEED_PASSWORD ?? "fieldops-seed";
 const runs = Number(process.env.PERF_RUNS ?? 50);
 const targetP95 = 300;
 
 if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname)) {
-  console.error(`Refusing to seed ${baseUrl}: the script only runs against a local API.`);
+  console.error(`Refusing to run against ${baseUrl}: the script only runs against a local API.`);
   process.exit(1);
 }
 
 let cookie = "";
 
 const call = async (method, path, body) => {
-  const response = await fetch(`${baseUrl}/api/v1${path}`, {
+  const url = path.startsWith("/api/") ? `${baseUrl}${path}` : `${baseUrl}/api/v1${path}`;
+  const response = await fetch(url, {
     method,
     headers: { "content-type": "application/json", origin, cookie },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -33,14 +34,6 @@ const call = async (method, path, body) => {
   const setCookies = response.headers.getSetCookie();
   if (setCookies.length > 0) cookie = setCookies.map((c) => c.split(";")[0]).join("; ");
   return response.json();
-};
-
-/** Runs `task` for 0..count-1, `concurrency` at a time. */
-const inBatches = async (count, concurrency, task) => {
-  for (let start = 0; start < count; start += concurrency) {
-    const end = Math.min(start + concurrency, count);
-    await Promise.all(Array.from({ length: end - start }, (_, i) => task(start + i)));
-  }
 };
 
 /** Nearest-rank percentile of sorted numbers. */
@@ -62,24 +55,15 @@ const time = async (path) => {
   };
 };
 
-console.log(`Seeding ${orderCount} work orders on ${baseUrl} …`);
-await call("POST", "/sign-up", {
-  name: "Perf Owner",
-  email: `perf+${Date.now()}@example.test`,
-  password: "perf-script-password",
-  organizationName: "Perf Service AB",
-});
-const customers = await Promise.all(
-  ["Nordic Bakery", "Lund Café", "Berg Hotel"].map((name) => call("POST", "/customers", { name })),
-);
-const priorities = ["LOW", "NORMAL", "HIGH", "URGENT"];
-await inBatches(orderCount, 20, (i) =>
-  call("POST", "/work-orders", {
-    customerId: customers[i % customers.length].id,
-    title: `${i % 7 === 0 ? "Oven" : "Mixer"} service ${i + 1}`,
-    priority: priorities[i % priorities.length],
-  }),
-);
+try {
+  await call("POST", "/api/auth/sign-in/email", { email, password });
+} catch {
+  console.error(`Could not sign in as ${email}. Run \`npm run db:seed\` first.`);
+  process.exit(1);
+}
+const { total: orderCount } = await call("GET", "/work-orders?pageSize=1");
+const { items: customers } = await call("GET", "/customers?pageSize=1");
+console.log(`Timing the list as ${email}: ${orderCount} work orders on ${baseUrl}`);
 
 // The list as the pages use it: the default view, filters, search and the last page.
 const lastPage = Math.ceil(orderCount / 20);
@@ -87,7 +71,7 @@ const scenarios = {
   "default list": "/work-orders",
   "status filter": "/work-orders?status=NEW",
   "customer filter": `/work-orders?customerId=${customers[0].id}`,
-  "search by title": "/work-orders?q=oven",
+  "search by title": "/work-orders?q=leak",
   "search by number": "/work-orders?q=WO-1500",
   "oldest first": "/work-orders?sort=createdAt",
   [`last page (${lastPage})`]: `/work-orders?page=${lastPage}`,
