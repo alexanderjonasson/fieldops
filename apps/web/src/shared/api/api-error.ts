@@ -16,3 +16,7 @@ export class ApiError extends Error {
     this.requestId = problem.requestId;
   }
 }
+
+/** 409 VERSION_CONFLICT: someone saved the row after this client read it (ADR-010). */
+export const isVersionConflict = (error: unknown) =>
+  error instanceof ApiError && error.code === "VERSION_CONFLICT";

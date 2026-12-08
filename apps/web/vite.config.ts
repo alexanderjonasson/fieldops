@@ -10,7 +10,8 @@ export default defineConfig({
   },
   server: {
     // Same origin in dev as in production (Vercel rewrite, ADR-007): the session cookie stays first-party.
-    proxy: { "/api": "http://localhost:3000" },
+    // API_PROXY_TARGET lets the E2E run use its own API port (e2e/playwright.config.ts).
+    proxy: { "/api": process.env.API_PROXY_TARGET ?? "http://localhost:3000" },
   },
   test: {
     environment: "jsdom",
