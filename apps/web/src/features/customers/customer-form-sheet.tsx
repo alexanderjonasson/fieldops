@@ -20,6 +20,7 @@ import { ApiError } from "@/shared/api/api-error";
 import { formatDay } from "@/features/machines/format";
 import { ArchiveButton } from "@/shared/ui/archive-button";
 import { FormField } from "@/shared/ui/form-field";
+import { focusAfterClose } from "@/shared/ui/focus-after-close";
 import { useCreateCustomer, useCustomer, useSetCustomerArchived, useUpdateCustomer } from "./api";
 import { useCanEditCustomers } from "./use-can-edit-customers";
 
@@ -34,14 +35,9 @@ const useClosePanel = (id: string | undefined) => {
   /** `focus`: another element to focus, when the opener is gone (an archived row). */
   return (focus?: string) => {
     void navigate(`/customers${search}`);
-    requestAnimationFrame(() => {
-      const opener =
-        focus ??
-        (id ? `a[href^="/customers/${CSS.escape(id)}/edit"]` : 'a[href^="/customers/new"]');
-      // The table and the mobile cards both have the link: focus the one that is visible.
-      const links = [...document.querySelectorAll<HTMLElement>(opener)];
-      links.find((link) => link.getClientRects().length > 0)?.focus();
-    });
+    focusAfterClose(
+      focus ?? (id ? `a[href^="/customers/${CSS.escape(id)}/edit"]` : 'a[href^="/customers/new"]'),
+    );
   };
 };
 
