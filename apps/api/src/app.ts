@@ -18,7 +18,9 @@ export const app = express();
 app.use(requestLogger);
 
 // Must be mounted before express.json(): Better Auth reads the raw body itself.
-app.all("/api/auth/{*any}", toNodeHandler(auth));
+// Only the endpoints the web app calls are public. The others (plain sign-up, organization
+// admin, member lists) would skip our role and row scope and answer 404 (docs/security.md).
+app.post(["/api/auth/sign-in/email", "/api/auth/sign-out"], toNodeHandler(auth));
 
 app.use(express.json());
 
