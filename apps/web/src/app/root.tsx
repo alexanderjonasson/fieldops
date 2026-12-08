@@ -1,5 +1,5 @@
 import type { Role } from "@fieldops/shared";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,28 +7,34 @@ import { signInPath } from "@/features/auth/redirect-target";
 import { useMe } from "@/features/session/use-me";
 import { ApiError } from "@/shared/api/api-error";
 import { FullPageMessage, PageHeader } from "@/shared/ui/page";
-import { PortalLayout } from "./layouts/portal-layout";
-import { StaffLayout } from "./layouts/staff-layout";
 import { startPathForRole } from "./navigation";
+
+// The signed-in app is its own chunk, so the sign-in page stays small (FO-061).
+const StaffLayout = lazy(() =>
+  import("./layouts/staff-layout").then((m) => ({ default: m.StaffLayout })),
+);
+const PortalLayout = lazy(() =>
+  import("./layouts/portal-layout").then((m) => ({ default: m.PortalLayout })),
+);
+
+const appLoading = (
+  <div className="min-h-svh md:grid md:grid-cols-[15rem_1fr]" aria-busy="true">
+    <div className="hidden border-r bg-sidebar md:block" />
+    <div className="space-y-4 p-8">
+      <span className="sr-only">Loading…</span>
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-4 w-full max-w-xl" />
+      <Skeleton className="h-4 w-full max-w-md" />
+    </div>
+  </div>
+);
 
 /** Loads the session, then picks the layout for the user's role. Signed out: off to sign-in. */
 export function Root() {
   const me = useMe();
   const location = useLocation();
 
-  if (me.isPending) {
-    return (
-      <div className="min-h-svh md:grid md:grid-cols-[15rem_1fr]" aria-busy="true">
-        <div className="hidden border-r bg-sidebar md:block" />
-        <div className="space-y-4 p-8">
-          <span className="sr-only">Loading…</span>
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-full max-w-xl" />
-          <Skeleton className="h-4 w-full max-w-md" />
-        </div>
-      </div>
-    );
-  }
+  if (me.isPending) return appLoading;
 
   if (me.isError) {
     if (me.error instanceof ApiError && me.error.status === 401) {
@@ -42,7 +48,11 @@ export function Root() {
     );
   }
 
-  return me.data.role === "customer" ? <PortalLayout me={me.data} /> : <StaffLayout me={me.data} />;
+  return (
+    <Suspense fallback={appLoading}>
+      {me.data.role === "customer" ? <PortalLayout me={me.data} /> : <StaffLayout me={me.data} />}
+    </Suspense>
+  );
 }
 
 /** "/" sends each role to its own start page. */

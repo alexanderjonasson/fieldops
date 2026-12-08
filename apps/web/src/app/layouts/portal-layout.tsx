@@ -1,6 +1,8 @@
 import type { MeResponse } from "@fieldops/shared";
+import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router";
 import { cn } from "@/lib/utils";
+import { PageLoading } from "@/shared/ui/page";
 import { navForRole } from "../navigation";
 import { SkipLink } from "./skip-link";
 import { UserMenu } from "./user-menu";
@@ -44,7 +46,9 @@ export function PortalLayout({ me }: { me: MeResponse }) {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 outline-none">
-        <Outlet />
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );
