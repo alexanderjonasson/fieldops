@@ -25,10 +25,30 @@ browser ── https://<app>.vercel.app ──┬── static files (Vercel)
 | `BETTER_AUTH_URL`        | Render                                   | The Vercel URL, e.g. `https://fieldops.vercel.app` |
 | `WEB_ORIGIN`             | Render                                   | The same Vercel URL                                |
 | `NODE_ENV`               | Render                                   | `production`                                       |
+| `TRUST_PROXY_HOPS`       | Render                                   | `2` (Vercel, then Render), see below               |
 | `NODE_VERSION`           | Render                                   | `24`                                               |
 | `RENDER_DEPLOY_HOOK_URL` | GitHub secret (environment `production`) | From Render: Settings → Deploy Hook                |
 
 The API validates its variables at startup (`apps/api/src/lib/env.ts`) and refuses to start if one is missing or invalid.
+
+## Client IP and rate limits (FO-055)
+
+Rate limits key on the client IP. The API reads it `TRUST_PROXY_HOPS` entries in from the right of `X-Forwarded-For` (Express `trust proxy`), because the leftmost entries can be set by the client. Better Auth gets the same address through the `x-fieldops-client-ip` header (`apps/api/src/lib/client-ip.ts`).
+
+Check the value after a deploy, with the sign-up limit (10 per hour). Each request answers 400, but it counts and the response has a `RateLimit` header with `r=` (requests left):
+
+```sh
+curl -si -X POST https://<vercel-url>/api/v1/sign-up -H "Origin: https://<vercel-url>" -H "Content-Type: application/json" -d "{}" | grep -i ratelimit
+```
+
+1. Run it twice: `r` goes down by one each time.
+2. Run it once more with `-H "X-Forwarded-For: 1.2.3.4"`: `r` keeps going down. If it starts over, `TRUST_PROXY_HOPS` is too high and clients can pick their own bucket.
+3. Run it from another network, for example a phone hotspot: `r` starts over at 9. If it keeps going down, `TRUST_PROXY_HOPS` is too low and every client shares the proxy's bucket.
+
+## Security headers (FO-055)
+
+- **Web:** `apps/web/vercel.json` sets a Content Security Policy (only the app's own scripts, styles, fonts and API), `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. Vercel adds HSTS. Check with `curl -sI https://<vercel-url>/`, and in the browser console there should be no CSP errors. The CSP also blocks the Vercel toolbar on preview deployments.
+- **API:** helmet sets its default headers and removes `X-Powered-By`. Check with `curl -sI https://<vercel-url>/api/health`.
 
 ## Render service settings
 
