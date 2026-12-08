@@ -7,6 +7,7 @@ import { requestLogger } from "./middleware/request-logger";
 import { authRouter } from "./modules/auth/routes";
 import { checklistRouter } from "./modules/checklist/routes";
 import { customersRouter } from "./modules/customers/routes";
+import { machinesRouter } from "./modules/machines/routes";
 import { membersRouter } from "./modules/members/routes";
 import { timeEntriesRouter } from "./modules/time-entries/routes";
 import { workOrdersRouter } from "./modules/work-orders/routes";
@@ -28,6 +29,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/v1", authRouter);
 app.use("/api/v1", customersRouter);
+app.use("/api/v1", machinesRouter);
 app.use("/api/v1", membersRouter);
 app.use("/api/v1", workOrdersRouter);
 app.use("/api/v1", checklistRouter);

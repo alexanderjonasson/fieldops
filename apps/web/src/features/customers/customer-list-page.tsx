@@ -218,7 +218,7 @@ function CustomerName({
   );
 }
 
-// shortcut: no machine count column until the machines API lands in FO-034/FO-035
+// shortcut: no machine count column yet, replaced in FO-035
 /** From 768 px. Below that the same rows are cards (docs/design/customers.svg). */
 function CustomerTable({ customers, editPath }: { customers: Customer[]; editPath: EditPath }) {
   return (

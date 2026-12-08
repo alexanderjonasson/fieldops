@@ -38,8 +38,7 @@ export const toSummary = (row: WorkOrderRow): WorkOrderSummary => ({
   status: row.status,
   priority: row.priority,
   customer: row.customer,
-  // shortcut: always null until machines exist (FO-034)
-  machine: null,
+  machine: row.machine,
   assignee: row.assignee,
   scheduledFor: row.scheduledFor?.toISOString() ?? null,
   createdAt: row.createdAt.toISOString(),
@@ -207,10 +206,6 @@ export const createWorkOrderService = (repository: WorkOrderRepository) => {
       if (actor.role === "customer") throw forbidden();
 
       const { customerId, machineId, title, description, priority, scheduledFor } = input;
-      // shortcut: no machines table until FO-034
-      if (machineId) {
-        throw validationFailed([{ path: "machineId", message: "Machines are not available yet" }]);
-      }
 
       // Another organization's customer gets the same answer as one that does not exist.
       const customer = await repository.findCustomer(actor.organizationId, customerId);
@@ -221,8 +216,26 @@ export const createWorkOrderService = (repository: WorkOrderRepository) => {
         throw validationFailed([{ path: "customerId", message: "Customer is archived" }]);
       }
 
+      // Same for machines: another organization's machine is "not found", and it must belong
+      // to the order's customer.
+      if (machineId) {
+        const machine = await repository.findMachine(actor.organizationId, machineId);
+        if (!machine) {
+          throw validationFailed([{ path: "machineId", message: "Machine not found" }]);
+        }
+        if (machine.customerId !== customerId) {
+          throw validationFailed([
+            { path: "machineId", message: "Machine does not belong to this customer" },
+          ]);
+        }
+        if (machine.archivedAt) {
+          throw validationFailed([{ path: "machineId", message: "Machine is archived" }]);
+        }
+      }
+
       const row = await repository.create(actor.organizationId, {
         customerId,
+        machineId: machineId ?? null,
         createdById: actor.userId,
         title,
         description,

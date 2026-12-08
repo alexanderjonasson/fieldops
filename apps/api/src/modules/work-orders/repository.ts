@@ -36,6 +36,7 @@ export type WorkOrderEventInput = {
 
 export type NewWorkOrder = {
   customerId: string;
+  machineId: string | null;
   createdById: string;
   title: string;
   description: string;
@@ -45,6 +46,7 @@ export type NewWorkOrder = {
 
 const summaryInclude = {
   customer: { select: { id: true, name: true } },
+  machine: { select: { id: true, name: true } },
   assignee: { select: { id: true, name: true } },
 } satisfies Prisma.WorkOrderInclude;
 
@@ -156,6 +158,13 @@ export const workOrderRepository = {
     return prisma.customer.findFirst({
       where: { organizationId, id: customerId },
       select: { archivedAt: true },
+    });
+  },
+
+  findMachine(organizationId: string, machineId: string) {
+    return prisma.machine.findFirst({
+      where: { organizationId, id: machineId },
+      select: { customerId: true, archivedAt: true },
     });
   },
 
