@@ -2,6 +2,7 @@ import type { WorkOrder, WorkOrderAction, WorkOrderEvent } from "@fieldops/share
 import { allowedActions } from "@fieldops/shared";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { staff } from "@/app/navigation";
 import {
@@ -120,7 +121,23 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
     (action) => actions.includes(action),
   );
 
-  const run = (action: StatusAction) => transition.mutate({ action, version: order.version });
+  // After a status change the pressed button is gone: say the new status and move focus to the
+  // next action (or the heading when there is none), so keyboard and screen reader users keep
+  // their place (FO-073).
+  const [changed, setChanged] = useState<{ status: WorkOrder["status"]; at: number } | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!changed) return;
+    const next = actionsRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
+    (next ?? headingRef.current)?.focus();
+  }, [changed]);
+
+  const run = (action: StatusAction) =>
+    transition.mutate(
+      { action, version: order.version },
+      { onSuccess: (updated) => setChanged({ status: updated.status, at: Date.now() }) },
+    );
 
   // The API refuses COMPLETED with open items (FO-041); say so before the user tries.
   const checklist = useChecklist(order.id);
@@ -134,10 +151,17 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
 
       <header className="grid gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-2xl font-semibold tracking-tight outline-none"
+          >
             {order.number} · {order.title}
           </h1>
           <StatusBadge status={order.status} />
+          <p role="status" className="sr-only">
+            {changed ? `Status changed to ${statusLabel[changed.status]}` : ""}
+          </p>
           {order.source === "CUSTOMER" ? <Badge variant="secondary">Customer request</Badge> : null}
         </div>
         <p className="text-sm text-muted-foreground">
@@ -149,7 +173,7 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
         <VersionConflictDialog error={transition.error} onReload={transition.reset} />
 
         {statusActions.length > 0 || actions.includes("cancel") ? (
-          <div className="flex flex-wrap gap-2">
+          <div ref={actionsRef} className="flex flex-wrap gap-2">
             {statusActions.map((action, index) => (
               <Button
                 key={action}

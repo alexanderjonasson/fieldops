@@ -73,6 +73,30 @@ describe("work order detail", () => {
     expect(await timeline().findByText("In progress → Waiting for parts")).toBeDefined();
   });
 
+  it("announces the new status and moves focus to the next action (FO-073)", async () => {
+    renderAt("/orders/wo-2");
+    await heading("WO-1002 · Display error E12");
+
+    screen.getByRole("button", { name: "Waiting for parts" }).focus();
+    await userEvent.keyboard("{Enter}");
+
+    const resume = await screen.findByRole("button", { name: "Resume work" });
+    expect(screen.getByRole("status").textContent).toBe("Status changed to Waiting for parts");
+    await waitFor(() => expect(document.activeElement).toBe(resume));
+  });
+
+  it("moves focus to the heading when no action is left (FO-073)", async () => {
+    renderAt("/orders/wo-4");
+    const title = await heading("WO-1004 · Pump leaking oil");
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel order" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Cancel this work order?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel order" }));
+
+    expect(await screen.findByText("Status changed to Cancelled")).toBeDefined();
+    await waitFor(() => expect(document.activeElement).toBe(title));
+  });
+
   it("cancels only after confirming", async () => {
     renderAt("/orders/wo-4");
     await heading("WO-1004 · Pump leaking oil");
