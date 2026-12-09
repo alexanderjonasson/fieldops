@@ -77,6 +77,34 @@ describe("POST /api/v1/machines", () => {
     ]);
   });
 
+  it("treats serial numbers that differ only in case as the same (FO-069)", async () => {
+    const { owner, customer } = await setup();
+    await createMachine(owner, { customerId: customer.id, name: "Oven 2", serialNumber: "SN_1" });
+    const inUse = [{ path: "serialNumber", message: "Serial number is already in use" }];
+
+    const created = await owner.agent
+      .post("/api/v1/machines")
+      .send({ customerId: customer.id, name: "Oven 3", serialNumber: "sn_1" })
+      .expect(400);
+    expect(problem(created.body).errors).toEqual(inUse);
+
+    // _ is literal, not a wildcard; a machine may change the case of its own serial number.
+    const mixer = await createMachine(owner, {
+      customerId: customer.id,
+      name: "Mixer",
+      serialNumber: "SNX1",
+    });
+    await owner.agent
+      .patch(`/api/v1/machines/${mixer.id}`)
+      .send({ serialNumber: "snx1" })
+      .expect(200);
+    const updated = await owner.agent
+      .patch(`/api/v1/machines/${mixer.id}`)
+      .send({ serialNumber: "Sn_1" })
+      .expect(400);
+    expect(problem(updated.body).errors).toEqual(inUse);
+  });
+
   it("allows the same serial number in another organization, and many machines without one", async () => {
     const { owner, customer } = await setup();
     const other = await signUpOwner("Other Service AB");
