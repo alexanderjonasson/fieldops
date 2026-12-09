@@ -258,6 +258,21 @@ describe("accept page", () => {
     expect(screen.getByRole("button", { name: "Sign out and continue" })).toBeDefined();
   });
 
+  it("shows the sign-up form once the other user has signed out (FO-072)", async () => {
+    server.use(
+      http.post("*/api/auth/sign-out", () => {
+        signedOut();
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    renderAt("/invite/inv-ali");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out and continue" }));
+
+    expect(await screen.findByLabelText("Your name")).toBeDefined();
+    expect(screen.queryByText(/but you are signed in as/)).toBeNull();
+  });
+
   it("says when an invitation expired, was used or does not exist", async () => {
     renderAt("/invite/inv-expired");
     expect(
