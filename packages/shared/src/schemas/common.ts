@@ -3,6 +3,12 @@ import { z } from "zod";
 export const idSchema = z.string().min(1);
 export const isoDateTimeSchema = z.iso.datetime();
 
+/**
+ * The latest plain date ("2026-12-08") a past-only date field accepts: tomorrow in UTC. The
+ * server runs in UTC, and in Sweden "today" can already be tomorrow there (FO-069, FO-074).
+ */
+export const latestPastDate = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
 /** Query-string paging: values arrive as strings, so they are coerced. */
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
