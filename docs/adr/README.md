@@ -15,4 +15,4 @@ Short records of decisions that shape the codebase. Copy `000-template.md` for a
 | [009](009-msw-mocking.md)                  | MSW for parallel work and preview environments          | Accepted |
 | [010](010-optimistic-concurrency.md)       | Optimistic concurrency with a `version` column          | Accepted |
 | [011](011-api-modules-folder.md)           | API feature code in `src/modules/`                      | Accepted |
-| [012](012-one-organization-per-account.md) | An account belongs to one organization                  | Proposed |
+| [012](012-one-organization-per-account.md) | An account belongs to one organization                  | Accepted |

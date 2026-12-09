@@ -32,7 +32,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
   - Lighthouse 100, code splitting and an API timing script;
   - seed data with 1 000 orders (FO-054, FO-056, FO-058, FO-060, FO-061).
 - **Project board** with the views Board, Sprint table, By assignee and Roadmap (FO-001).
-- **Bug bash** (FO-064): FO-067, FO-068 and FO-070 are fixed. A second round on invitations found FO-071 and FO-072.
+- **Bug bash** (FO-064): FO-067, FO-068 and FO-070 are fixed. A second round on invitations found FO-071 and FO-072, both fixed: an account now belongs to one organization (ADR-012).
 
 ## In review
 
@@ -52,7 +52,6 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 - **Members:** change a member's role or remove a member, with a guard for the last owner (FO-057).
 - **Vercel preview deployments** in MSW mode (FO-048).
 - **Docs and release:** case study, ARCHITECTURE.md and API docs (FO-063), then the v1.0.0 release (FO-066).
-- **Several organizations per user** (FO-071): decide whether a user may belong to more than one organization, then either refuse the second one or add an organization switcher.
 
 ## Known shortcuts
 

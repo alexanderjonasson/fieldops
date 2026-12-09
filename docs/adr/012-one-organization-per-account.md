@@ -1,6 +1,6 @@
 # ADR-012: An account belongs to one organization
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Deciders:** Alexander, Niklas
 

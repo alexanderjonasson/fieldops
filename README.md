@@ -61,19 +61,20 @@ flowchart LR
 
 ### Architecture decisions
 
-| ADR                                             | Decision                                                |
-| ----------------------------------------------- | ------------------------------------------------------- |
-| [001](docs/adr/001-vite-spa.md)                 | Vite SPA instead of Next.js                             |
-| [002](docs/adr/002-monorepo-npm-workspaces.md)  | Monorepo with npm workspaces                            |
-| [003](docs/adr/003-layered-express.md)          | Layered Express 5 API                                   |
-| [004](docs/adr/004-rest-shared-zod-contract.md) | REST with shared Zod schemas as the contract            |
-| [005](docs/adr/005-postgresql-prisma.md)        | PostgreSQL with Prisma                                  |
-| [006](docs/adr/006-better-auth-organization.md) | Better Auth with the organization plugin                |
-| [007](docs/adr/007-hosting.md)                  | Hosting on Vercel, Render and Neon with a rewrite proxy |
-| [008](docs/adr/008-errors-and-scoping.md)       | problem+json errors and 404 for out-of-scope resources  |
-| [009](docs/adr/009-msw-mocking.md)              | MSW for parallel work and preview environments          |
-| [010](docs/adr/010-optimistic-concurrency.md)   | Optimistic concurrency with a `version` column          |
-| [011](docs/adr/011-api-modules-folder.md)       | API feature code in `src/modules/`                      |
+| ADR                                                 | Decision                                                |
+| --------------------------------------------------- | ------------------------------------------------------- |
+| [001](docs/adr/001-vite-spa.md)                     | Vite SPA instead of Next.js                             |
+| [002](docs/adr/002-monorepo-npm-workspaces.md)      | Monorepo with npm workspaces                            |
+| [003](docs/adr/003-layered-express.md)              | Layered Express 5 API                                   |
+| [004](docs/adr/004-rest-shared-zod-contract.md)     | REST with shared Zod schemas as the contract            |
+| [005](docs/adr/005-postgresql-prisma.md)            | PostgreSQL with Prisma                                  |
+| [006](docs/adr/006-better-auth-organization.md)     | Better Auth with the organization plugin                |
+| [007](docs/adr/007-hosting.md)                      | Hosting on Vercel, Render and Neon with a rewrite proxy |
+| [008](docs/adr/008-errors-and-scoping.md)           | problem+json errors and 404 for out-of-scope resources  |
+| [009](docs/adr/009-msw-mocking.md)                  | MSW for parallel work and preview environments          |
+| [010](docs/adr/010-optimistic-concurrency.md)       | Optimistic concurrency with a `version` column          |
+| [011](docs/adr/011-api-modules-folder.md)           | API feature code in `src/modules/`                      |
+| [012](docs/adr/012-one-organization-per-account.md) | An account belongs to one organization                  |
 
 ## Quality
 
