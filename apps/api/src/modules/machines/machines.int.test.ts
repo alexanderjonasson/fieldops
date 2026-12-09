@@ -200,15 +200,15 @@ describe("GET /api/v1/machines", () => {
     expect(second.items.map((m) => m.name)).toEqual(["C", "D"]);
   });
 
-  it("lets technicians read machines, and shows customer users nothing until linked (FO-036)", async () => {
+  it("lets technicians read machines, and sends customer users to /portal (FO-045)", async () => {
     const { owner, customer } = await setup();
     const machine = await createMachine(owner, { customerId: customer.id, name: "Oven 2" });
     const technician = await signInAs("technician", owner.organizationId);
-    const customerUser = await signInAs("customer", owner.organizationId);
+    const customerUser = await signInAs("customer", owner.organizationId, customer.id);
 
     expect((await listMachines(technician)).total).toBe(1);
-    expect((await listMachines(customerUser)).total).toBe(0);
-    await customerUser.agent.get(`/api/v1/machines/${machine.id}`).expect(404);
+    await customerUser.agent.get("/api/v1/machines").expect(403);
+    await customerUser.agent.get(`/api/v1/machines/${machine.id}`).expect(403);
   });
 });
 

@@ -8,7 +8,7 @@ import type {
   Paginated,
   UpdateMachineInput,
 } from "@fieldops/shared";
-import { forbidden, notFound, validationFailed } from "../../lib/errors";
+import { notFound, validationFailed } from "../../lib/errors";
 import type { Actor } from "../../middleware/authenticate";
 import { assertCan } from "../auth/permissions";
 import { formatNumber } from "../work-orders/service";
@@ -126,8 +126,6 @@ export const createMachineService = (repository: MachineRepository) => {
       id: string,
       query: MachineHistoryQuery,
     ): Promise<Paginated<MachineHistoryItem>> {
-      // shortcut: customer users get their history from the portal API, which leaves out internal time (FO-045)
-      if (actor.role === "customer") throw forbidden();
       await find(actor, id);
       const { page, pageSize } = query;
       const { items, total } = await repository.history(actor.organizationId, id, {

@@ -188,12 +188,16 @@ describe("GET /api/v1/work-orders", () => {
     expect((await listOrders(owner, "?assigneeId=me")).total).toBe(0);
   });
 
-  it("shows nothing to a customer user without a linked customer", async () => {
+  it("refuses customer users, who read their orders through /portal (FO-045)", async () => {
     const owner = await signUpOwner();
-    await createOrder(owner, { customerId: (await createCustomer(owner)).id, title: "Hidden" });
-    const customerUser = await signInAs("customer", owner.organizationId);
+    const customer = await createCustomer(owner);
+    const order = await createOrder(owner, { customerId: customer.id, title: "Theirs" });
+    const customerUser = await signInAs("customer", owner.organizationId, customer.id);
 
-    expect(await listOrders(customerUser)).toMatchObject({ items: [], total: 0 });
+    await customerUser.agent.get("/api/v1/work-orders").expect(403);
+    await customerUser.agent.get(`/api/v1/work-orders/${order.id}`).expect(403);
+    await customerUser.agent.get(`/api/v1/work-orders/${order.id}/events`).expect(403);
+    await customerUser.agent.get(`/api/v1/work-orders/${order.id}/checklist`).expect(403);
   });
 
   it("rejects an unknown status", async () => {

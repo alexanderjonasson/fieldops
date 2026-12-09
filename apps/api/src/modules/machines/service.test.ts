@@ -84,15 +84,14 @@ describe("machine service", () => {
     });
   });
 
-  it("gives an unlinked customer user nothing, without querying", async () => {
+  it("refuses customer users, who use the portal, without querying (FO-045)", async () => {
     const repository = fakeRepository();
     const service = createMachineService(repository);
 
-    expect(
-      (await service.list(actor("customer"), { page: 1, pageSize: 20, includeArchived: false }))
-        .total,
-    ).toBe(0);
-    await expect(service.get(actor("customer"), "m1")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(
+      service.list(actor("customer"), { page: 1, pageSize: 20, includeArchived: false }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(service.get(actor("customer"), "m1")).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(repository.list).not.toHaveBeenCalled();
     expect(repository.findById).not.toHaveBeenCalled();
   });

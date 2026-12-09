@@ -17,7 +17,8 @@ Review of `main` on 2026-12-08 against the security checklist in the project pla
 ## Checked and OK
 
 - **Organization isolation.** Every query takes `organizationId` from `req.actor`. Each module (customers, machines, work orders, checklist, time entries, members) has an integration test that another organization gets 404.
-- **Two-layer authorization.** Role checks with `assertCan`, row scope in the services. A customer user without a linked customer (always, until FO-036) sees nothing: the scope is `null` and matches no row.
+- **Two-layer authorization.** Role checks with `assertCan`, row scope in the services. A customer user without a linked customer sees nothing: the scope is `null` and matches no row.
+- **Customer users read through `/api/v1/portal` only** (FO-045). The internal machine, work order, checklist and time entry endpoints are 403 for them, because they include notes, serial numbers, technicians and time. The portal shapes in `packages/shared/src/schemas/portal.ts` leave those out, and `portal.int.test.ts` checks that none of them appear in a response.
 - **Validation.** Every `/api/v1` route that takes a query or body parses it with the shared Zod schemas through `validate`. Path IDs go to Prisma as query parameters, so an unknown ID is a 404.
 - **Sessions.** Better Auth sets an HTTP-only cookie, `Secure` in production, `SameSite=Lax`. The web app keeps no token in `localStorage` or `sessionStorage`. Cross-site writes are blocked by `SameSite=Lax`, CORS preflight on JSON and `DELETE`, and Better Auth's origin check (`requireTrustedOrigin` on our sign-up).
 - **Errors.** Problem+json with a stable code. Unknown errors are a bare 500, and the stack trace goes only to the log.
