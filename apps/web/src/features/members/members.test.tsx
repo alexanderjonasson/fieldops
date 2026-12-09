@@ -231,22 +231,26 @@ describe("accept page", () => {
     );
   });
 
-  it("lets a signed-in user with the invited email join", async () => {
-    signedInAs("owner", "ali.new@example.test");
-    // The mock accept checks the default mock user, so answer for Ali here.
+  it("tells a signed-in user with the invited email that an account has one organization", async () => {
     server.use(
-      http.post("*/api/v1/invites/inv-ali/accept", () =>
+      http.get("*/api/v1/me", () =>
         HttpResponse.json({
           ...me,
-          role: "technician",
+          role: "owner",
           user: { ...me.user, email: "ali.new@example.test" },
+          organization: { ...me.organization, name: "Ali's Own AB" },
         }),
       ),
     );
     const router = renderAt("/invite/inv-ali");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Join Nordic Service AB" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/my-orders"));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "You already belong to Ali's Own AB. A FieldOps account can belong to one organization, so you cannot join Nordic Service AB with it. Ask them to invite another email address.",
+    );
+    expect(screen.queryByRole("button", { name: /^Join/ })).toBeNull();
+
+    await userEvent.click(screen.getByRole("link", { name: "Go to Ali's Own AB" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/orders"));
   });
 
   it("tells a user signed in with another email to sign out first", async () => {

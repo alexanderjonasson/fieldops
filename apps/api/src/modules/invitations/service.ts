@@ -12,6 +12,10 @@ import type { Actor } from "../../middleware/authenticate";
 import { assertCan } from "../auth/permissions";
 import { invitationRepository, type InvitationRepository, type InvitationRow } from "./repository";
 
+/** An account belongs to one organization (ADR-012). */
+const oneOrganizationMessage =
+  "Already belongs to another organization. An account can belong to one organization.";
+
 /** How long a link works (docs/design/members.svg: created Dec 7, expires Dec 14). */
 export const invitationLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 
@@ -72,8 +76,12 @@ export const createInvitationService = (
         errors.push({ path: "role", message: "Only owners can invite owners" });
       }
       const now = clock();
-      if (await repository.isMember(actor.organizationId, input.email)) {
+      const organizationId = await repository.findOrganizationOf(input.email);
+      if (organizationId === actor.organizationId) {
         errors.push({ path: "email", message: "Already a member of this organization" });
+      } else if (organizationId) {
+        // Says no more than that: the other organization's name is not ours to show.
+        errors.push({ path: "email", message: oneOrganizationMessage });
       } else if (await repository.hasPending(actor.organizationId, input.email, now)) {
         errors.push({
           path: "email",
@@ -136,6 +144,9 @@ export const createInvitationService = (
         throw forbidden(
           `This invitation is for ${row.email}. Sign in with that email to accept it.`,
         );
+      }
+      if (await repository.hasOrganization(user.userId)) {
+        throw forbidden("You already belong to an organization. An account can belong to one.");
       }
       const accepted = await repository.accept({
         invitationId: row.id,
