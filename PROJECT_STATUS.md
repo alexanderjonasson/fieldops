@@ -31,6 +31,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
   - accessibility pass with axe in CI;
   - Lighthouse 100, code splitting and an API timing script;
   - seed data with 1 000 orders (FO-054, FO-056, FO-058, FO-060, FO-061).
+- **Docs:** [case study](docs/CASE_STUDY.md), [architecture](docs/ARCHITECTURE.md) and [API reference](docs/API.md), linked from the README (FO-063).
 - **Project board** with the views Board, Sprint table, By assignee and Roadmap (FO-001).
 - **Bug bash** (FO-064): FO-067, FO-068 and FO-070 are fixed. A second round on invitations found FO-071 and FO-072, both fixed: an account now belongs to one organization (ADR-012).
 
@@ -50,7 +51,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 - **Customer portal** (Niklas): scoped portal API, portal UI and service requests (FO-045, FO-046, FO-047). Then the customer step of the E2E chain (FO-053).
 - **Members:** change a member's role or remove a member, with a guard for the last owner (FO-057).
 - **Vercel preview deployments** in MSW mode (FO-048).
-- **Docs and release:** case study, ARCHITECTURE.md and API docs (FO-063), then the v1.0.0 release (FO-066).
+- **Release:** v1.0.0 with a tag, a GitHub Release and generated notes (FO-066).
 
 ## Known shortcuts
 
