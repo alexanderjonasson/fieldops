@@ -127,16 +127,25 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
   const [changed, setChanged] = useState<{ status: WorkOrder["status"]; at: number } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
+  // Set when a status change succeeds, and used once the page shows the new status: the success
+  // callback can run before React has rendered it, and the old buttons are about to go.
+  const focusPending = useRef(false);
   useEffect(() => {
-    if (!changed) return;
+    if (!focusPending.current || transition.isPending || order.status !== changed?.status) return;
+    focusPending.current = false;
     const next = actionsRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
     (next ?? headingRef.current)?.focus();
-  }, [changed]);
+  }, [changed, order.status, transition.isPending]);
 
   const run = (action: StatusAction) =>
     transition.mutate(
       { action, version: order.version },
-      { onSuccess: (updated) => setChanged({ status: updated.status, at: Date.now() }) },
+      {
+        onSuccess: (updated) => {
+          focusPending.current = true;
+          setChanged({ status: updated.status, at: Date.now() });
+        },
+      },
     );
 
   // The API refuses COMPLETED with open items (FO-041); say so before the user tries.
