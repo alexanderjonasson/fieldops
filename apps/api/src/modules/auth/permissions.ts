@@ -53,10 +53,12 @@ export const roles = {
     machine: ["read"],
     workOrder: ["read", "transition"],
   }),
+  // Customer users read their machines and orders through /portal, whose shapes leave out
+  // internal fields (FO-045). The internal machine and work order endpoints are 403 for them.
   customer: ac.newRole({
     ...memberAc.statements,
     customer: ["read"],
-    machine: ["read"],
-    workOrder: ["create", "read"],
+    machine: [],
+    workOrder: ["create"],
   }),
 };

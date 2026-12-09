@@ -16,6 +16,11 @@ describe("role permissions", () => {
     expect(roles.customer.authorize({ customer: ["update"] }).success).toBe(false);
   });
 
+  it("sends customers to the portal instead of the internal machine and order reads", () => {
+    expect(roles.customer.authorize({ workOrder: ["read"] }).success).toBe(false);
+    expect(roles.customer.authorize({ machine: ["read"] }).success).toBe(false);
+  });
+
   it("only lets owners and admins invite members", () => {
     expect(roles.admin.authorize({ invitation: ["create"] }).success).toBe(true);
     expect(roles.dispatcher.authorize({ invitation: ["create"] }).success).toBe(false);
