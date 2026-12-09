@@ -259,14 +259,25 @@ function TransitionError({ error }: { error: Error }) {
 }
 
 function CancelButton({ disabled, onConfirm }: { disabled: boolean; onConfirm: () => void }) {
+  // After "Cancel order" the trigger is about to disappear: do not return focus to it, the page
+  // moves focus once the order is cancelled (FO-073).
+  const confirmed = useRef(false);
   return (
-    <AlertDialog>
+    <AlertDialog
+      onOpenChange={(open) => {
+        if (open) confirmed.current = false;
+      }}
+    >
       <AlertDialogTrigger asChild>
         <Button variant="ghost" className="text-destructive" disabled={disabled}>
           Cancel order
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          if (confirmed.current) event.preventDefault();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel this work order?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -275,7 +286,13 @@ function CancelButton({ disabled, onConfirm }: { disabled: boolean; onConfirm: (
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep order</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => {
+              confirmed.current = true;
+              onConfirm();
+            }}
+          >
             Cancel order
           </AlertDialogAction>
         </AlertDialogFooter>
