@@ -24,7 +24,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 - **Auth and members:** sign-up with an organization, sign-in, roles and access control, `req.actor` and `/me`. Invitations by link, the members page and the accept page, and changing roles or removing members with a guard for the last owner (FO-011, FO-012, FO-036, FO-057).
 - **Customers and machines:** API and UI with search, create, edit and archive, and machine pages with service history (FO-015, FO-016, FO-034, FO-035, FO-038).
 - **Work orders:** create and list with URL filters, the detail page with timeline, assignment, the status machine, checklist with a completion rule, time entries, the version conflict dialog, and the technician's "My orders" on a phone (FO-017, FO-018, FO-031–FO-033, FO-041–FO-044).
-- **Landing page** and the demo role switcher, ready for the demo API (FO-051).
+- **Demo mode:** the landing page and role switcher (FO-051), and `POST /demo`: each visitor gets their own organization with sample data and three users to switch between, deleted after 24 hours (FO-050).
 - **Quality:**
   - security review with fixes ([docs/security.md](docs/security.md));
   - security headers and rate limits (FO-055), verified in production;
@@ -48,7 +48,6 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 ## Next up
 
 - **Customer portal** (Niklas): scoped portal API, portal UI and service requests (FO-045, FO-046, FO-047). Then the customer step of the E2E chain (FO-053).
-- **Demo mode** (Niklas): `POST /demo` with an isolated organization and three users (FO-050). The landing page already calls it.
 - **Vercel preview deployments** in MSW mode (FO-048).
 - **Docs and release:** case study, ARCHITECTURE.md and API docs (FO-063), then the v1.0.0 release (FO-066).
 
@@ -58,7 +57,6 @@ Marked in code with `// shortcut:`. Run `grep -rn "shortcut:" apps packages e2e`
 
 - Sign-up, and sign-up from an invitation, create the user and the organization or membership in two steps, not one transaction.
 - Pickers load the first 100 customers, machines or technicians into a plain select. A searchable picker comes when the lists grow.
-- `/me` reports no organization as a demo until FO-050 adds the flag.
 
 ## Open questions
 

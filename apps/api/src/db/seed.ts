@@ -11,6 +11,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { env } from "../lib/env";
 import { prisma } from "./client";
+import { deleteOrganizations, insertSeedData } from "./insert-seed";
 import { generateSeedData, SEED_EMAIL_DOMAIN } from "./seed-data";
 
 export const SEED_SLUG = "seed-nordic-service";
@@ -27,28 +28,17 @@ if (!Number.isInteger(orders) || orders < 1 || orders > 100_000) {
   process.exit(1);
 }
 
-/**
- * Deletes the seeded organization and the seeded users (their own email domain). Work orders,
- * customers and machines go first: their foreign keys block a plain cascade.
- */
+/** The seeded organization and the seeded users (their own email domain). */
 const removePrevious = async () => {
   const organization = await prisma.organization.findUnique({ where: { slug: SEED_SLUG } });
-  const where = { organizationId: organization?.id ?? "" };
-  await prisma.$transaction([
-    prisma.timeEntry.deleteMany({ where }),
-    prisma.workOrder.deleteMany({ where }),
-    prisma.machine.deleteMany({ where }),
-    prisma.customer.deleteMany({ where }),
-    prisma.organization.deleteMany({ where: { slug: SEED_SLUG } }),
-    prisma.user.deleteMany({ where: { email: { endsWith: SEED_EMAIL_DOMAIN } } }),
-  ]);
-};
-
-/** createMany in chunks, so 10 000+ rows stay under Postgres' parameter limit. */
-const inChunks = async <T>(rows: T[], write: (chunk: T[]) => Promise<unknown>) => {
-  for (let start = 0; start < rows.length; start += 1000) {
-    await write(rows.slice(start, start + 1000));
-  }
+  const users = await prisma.user.findMany({
+    where: { email: { endsWith: SEED_EMAIL_DOMAIN } },
+    select: { id: true },
+  });
+  await deleteOrganizations(
+    organization ? [organization.id] : [],
+    users.map((user) => user.id),
+  );
 };
 
 const started = performance.now();
@@ -62,9 +52,7 @@ const hash = await hashPassword(password);
 await prisma.organization.create({
   data: { id: organizationId, name: "Nordic Service AB", slug: SEED_SLUG },
 });
-await prisma.user.createMany({
-  data: data.users.map(({ id, name, email }) => ({ id, name, email, emailVerified: true })),
-});
+await insertSeedData(organizationId, data);
 // Better Auth's email and password sign-in reads the hash from the "credential" account.
 await prisma.account.createMany({
   data: data.users.map((user) => ({
@@ -74,56 +62,6 @@ await prisma.account.createMany({
     userId: user.id,
     password: hash,
   })),
-});
-await prisma.member.createMany({
-  data: data.users.map((user) => ({
-    id: crypto.randomUUID(),
-    organizationId,
-    userId: user.id,
-    role: user.role,
-  })),
-});
-await prisma.customer.createMany({
-  data: data.customers.map((customer) => ({ ...customer, organizationId })),
-});
-await prisma.machine.createMany({
-  data: data.machines.map((machine) => ({ ...machine, organizationId })),
-});
-
-const orderRows = data.workOrders.map(
-  ({ events: _events, checklist: _checklist, timeEntries: _time, ...order }) => ({
-    ...order,
-    organizationId,
-  }),
-);
-await inChunks(orderRows, (chunk) => prisma.workOrder.createMany({ data: chunk }));
-await inChunks(
-  data.workOrders.flatMap((order) =>
-    order.events.map((event) => ({ ...event, organizationId, workOrderId: order.id })),
-  ),
-  (chunk) => prisma.workOrderEvent.createMany({ data: chunk }),
-);
-await inChunks(
-  data.workOrders.flatMap((order) =>
-    order.checklist.map((item, i) => ({
-      ...item,
-      organizationId,
-      workOrderId: order.id,
-      // Keeps the checklist order: items are listed by createdAt.
-      createdAt: new Date(order.createdAt.getTime() + i),
-    })),
-  ),
-  (chunk) => prisma.checklistItem.createMany({ data: chunk }),
-);
-await inChunks(
-  data.workOrders.flatMap((order) =>
-    order.timeEntries.map((entry) => ({ ...entry, organizationId, workOrderId: order.id })),
-  ),
-  (chunk) => prisma.timeEntry.createMany({ data: chunk }),
-);
-// The next order created in the app continues after the seeded numbers.
-await prisma.orgCounter.create({
-  data: { organizationId, nextWorkOrderNumber: 1001 + data.workOrders.length },
 });
 
 const counts = new Map<string, number>();

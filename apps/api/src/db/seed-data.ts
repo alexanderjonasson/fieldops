@@ -270,10 +270,13 @@ export const generateSeedData = ({
   orders,
   seed = 56,
   now = new Date(),
+  emailDomain = SEED_EMAIL_DOMAIN,
 }: {
   orders: number;
   seed?: number;
   now?: Date;
+  /** "@seed.fieldops.test" for the dev seed; each demo organization has its own (FO-050). */
+  emailDomain?: string;
 }): SeedData => {
   const random = createRandom(seed);
   const yearAgo = now.getTime() - 365 * DAY;
@@ -282,7 +285,7 @@ export const generateSeedData = ({
   const users: SeedUser[] = people.map(([name, role]) => ({
     id: randomUUID(),
     name,
-    email: `${name.split(" ").map(slug).join(".")}${SEED_EMAIL_DOMAIN}`,
+    email: `${name.split(" ").map(slug).join(".")}${emailDomain}`,
     role,
   }));
   const office = users.filter((user) => user.role === "dispatcher" || user.role === "admin");
