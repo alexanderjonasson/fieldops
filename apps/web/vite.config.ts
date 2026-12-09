@@ -5,6 +5,10 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: {
+    // Vercel sets VERCEL_ENV during the build: previews answer /api from MSW (FO-048, ADR-009).
+    __VERCEL_ENV__: JSON.stringify(process.env.VERCEL_ENV ?? ""),
+  },
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src") },
   },

@@ -4,7 +4,7 @@ Production runs on free tiers (ADR-007):
 
 | Part             | Host                    | Deploys when                                                                                           |
 | ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Web (`apps/web`) | Vercel                  | Every push to `main` (Vercel GitHub integration). Pull requests get preview URLs.                      |
+| Web (`apps/web`) | Vercel                  | Every push to `main` (Vercel GitHub integration). Pull requests get preview URLs with sample data.     |
 | API (`apps/api`) | Render free web service | After CI passes on `main`: the Deploy workflow migrates the database, then calls Render's deploy hook. |
 | Database         | Neon free Postgres      | Migrations run in the Deploy workflow with `prisma migrate deploy`.                                    |
 
@@ -14,6 +14,14 @@ The browser only talks to the Vercel domain. `apps/web/vercel.json` rewrites `/a
 browser ── https://<app>.vercel.app ──┬── static files (Vercel)
                                       └── /api/* ──rewrite──► https://fieldops-api-9kc2.onrender.com ──► Neon
 ```
+
+## Preview deployments (FO-048)
+
+Every pull request gets a Vercel preview link that works without a backend (ADR-009). Vercel sets `VERCEL_ENV=preview` during the build, `apps/web/vite.config.ts` passes it to the app, and the app then starts MSW with the sample data from `apps/web/src/mocks/`. Anything under `/api` without a mock handler answers 503 in the browser, so a preview never reaches the production API behind the `/api` rewrite. Nothing needs to be set in Vercel.
+
+A production build (`VERCEL_ENV=production`) never starts MSW, even if `VITE_API_MOCKING` is set (`apps/web/src/mocks/mocking.ts`).
+
+To try a preview build locally: `VERCEL_ENV=preview npm run build -w @fieldops/web`, then `npx vite preview apps/web`.
 
 ## Environment variables
 
