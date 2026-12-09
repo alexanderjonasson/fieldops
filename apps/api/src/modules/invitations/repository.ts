@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Role } from "@fieldops/shared";
 import type { Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../db/client";
+import { escapeLike } from "../../lib/search";
 
 const invitationInclude = {
   customer: { select: { customer: { select: { id: true, name: true } } } },
@@ -41,10 +42,19 @@ export const invitationRepository = {
     return { items, total };
   },
 
-  isMember(organizationId: string, email: string) {
+  /** The organization an email already belongs to, if any: an account has one (ADR-012). */
+  findOrganizationOf(email: string) {
     return prisma.member
-      .count({ where: { organizationId, user: { email: { equals: email, mode: "insensitive" } } } })
-      .then((count) => count > 0);
+      .findFirst({
+        // equals + insensitive is ILIKE, so _ and % in the email must be escaped (FO-070).
+        where: { user: { email: { equals: escapeLike(email), mode: "insensitive" } } },
+        select: { organizationId: true },
+      })
+      .then((member) => member?.organizationId ?? null);
+  },
+
+  hasOrganization(userId: string) {
+    return prisma.member.count({ where: { userId } }).then((count) => count > 0);
   },
 
   hasPending(organizationId: string, email: string, now: Date) {

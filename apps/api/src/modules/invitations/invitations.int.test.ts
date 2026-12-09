@@ -122,6 +122,32 @@ describe("POST and GET /api/v1/invitations", () => {
     await invite(owner, { email: "new-owner@service.example", role: "owner" });
   });
 
+  it("refuses an email that belongs to another organization, without naming it (ADR-012)", async () => {
+    const owner = await signUpOwner("Nordic Service AB");
+    const other = await signUpOwner("Other Service AB");
+
+    const response = await owner.agent
+      .post("/api/v1/invitations")
+      .send({ email: other.email, role: "technician" })
+      .expect(400);
+    expect(fieldErrors(response.body)).toEqual([
+      {
+        path: "email",
+        message:
+          "Already belongs to another organization. An account can belong to one organization.",
+      },
+    ]);
+  });
+
+  it("matches the email exactly, so _ is not a wildcard (FO-070)", async () => {
+    const owner = await signUpOwner();
+    const member = await signInAs("technician", owner.organizationId);
+    // The email is "technician-…@example.test": swap a letter for _, which ILIKE would match.
+    const lookalike = member.email.replace("technician", "technicia_");
+
+    await invite(owner, { email: lookalike, role: "technician" });
+  });
+
   it("does not let dispatchers, technicians or customer users invite or list", async () => {
     const owner = await signUpOwner();
     for (const role of ["dispatcher", "technician", "customer"] as const) {
@@ -262,7 +288,9 @@ describe("POST /api/v1/invites/:id/sign-up", () => {
   it("asks to sign in when the email already has an account, and keeps the invitation", async () => {
     const owner = await signUpOwner();
     const other = await signUpOwner("Other Service AB");
-    const { id } = await invite(owner, { email: other.email, role: "technician" });
+    // An invitation from before the account existed (creating it now is refused, ADR-012).
+    const { id } = await invite(owner, { email: "ali@service.example", role: "technician" });
+    await prisma.invitation.update({ where: { id }, data: { email: other.email } });
 
     const response = await signUpWith(id).send().expect(400);
     expect(fieldErrors(response.body)).toEqual([
@@ -289,23 +317,23 @@ describe("POST /api/v1/invites/:id/sign-up", () => {
 });
 
 describe("POST /api/v1/invites/:id/accept", () => {
-  it("lets a signed-in user with the invited email join and switches to that organization", async () => {
+  it("refuses a user who already belongs to an organization, and keeps the invitation (ADR-012)", async () => {
     const owner = await signUpOwner("Nordic Service AB");
     const existing = await signUpOwner("Ali's Own AB");
-    const { id } = await invite(owner, { email: existing.email, role: "dispatcher" });
+    // Creating it is refused now, so this is an invitation from before the rule, or a race.
+    const { id } = await invite(owner, { email: "ali@service.example", role: "dispatcher" });
+    await prisma.invitation.update({ where: { id }, data: { email: existing.email } });
 
-    const me = meResponseSchema.parse(
-      (await existing.agent.post(`/api/v1/invites/${id}/accept`).set("Origin", origin).expect(200))
-        .body,
+    const response = await existing.agent
+      .post(`/api/v1/invites/${id}/accept`)
+      .set("Origin", origin)
+      .expect(403);
+    expect(problem(response.body).detail).toBe(
+      "You already belong to an organization. An account can belong to one.",
     );
-    expect(me).toMatchObject({ organization: { name: "Nordic Service AB" }, role: "dispatcher" });
-
-    const after = meResponseSchema.parse((await existing.agent.get("/api/v1/me").expect(200)).body);
-    expect(after.organization.id).toBe(owner.organizationId);
-    const members = paginatedMembersSchema.parse(
-      (await owner.agent.get("/api/v1/members").expect(200)).body,
-    );
-    expect(members.items.map((member) => member.email)).toContain(existing.email);
+    const me = meResponseSchema.parse((await existing.agent.get("/api/v1/me").expect(200)).body);
+    expect(me.organization.name).toBe("Ali's Own AB");
+    expect((await preview(id)).status).toBe("pending");
   });
 
   it("refuses another user's invitation and leaves it pending", async () => {

@@ -16,7 +16,7 @@ import { signInPath } from "@/features/auth/redirect-target";
 import { meQueryKey, useMe } from "@/features/session/use-me";
 import { ApiError } from "@/shared/api/api-error";
 import { FormField } from "@/shared/ui/form-field";
-import { useAcceptInvitation, useInvitationPreview, useInvitationSignUp } from "./api";
+import { useInvitationPreview, useInvitationSignUp } from "./api";
 
 /** Public, like sign-in, but it does not send a signed-in user away: they may be joining. */
 function Frame({ children }: { children: ReactNode }) {
@@ -118,8 +118,9 @@ function Join({
 
   if (me.isPending) return <Skeleton className="h-10 w-full" />;
   if (me.data) {
+    // Signed in means a member somewhere, and an account has one organization (ADR-012).
     return me.data.user.email.toLowerCase() === invitation.email.toLowerCase() ? (
-      <AcceptAsMe invitation={invitation} onJoined={goIn} onUnavailable={onUnavailable} />
+      <AlreadyInOrganization current={me.data} invitation={invitation} />
     ) : (
       <WrongAccount signedInAs={me.data.user.email} invitation={invitation} />
     );
@@ -139,34 +140,22 @@ function Join({
 const isUnavailable = (error: unknown) =>
   error instanceof ApiError && error.code === "INVITATION_UNAVAILABLE";
 
-function AcceptAsMe({
+function AlreadyInOrganization({
+  current,
   invitation,
-  onJoined,
-  onUnavailable,
 }: {
+  current: MeResponse;
   invitation: InvitationPreview;
-  onJoined: (me: MeResponse) => void;
-  onUnavailable: () => void;
 }) {
-  const accept = useAcceptInvitation(invitation.id, onJoined);
-
   return (
     <div className="grid gap-4">
-      {accept.isError ? (
-        <FormAlert>The invitation could not be accepted. Please try again.</FormAlert>
-      ) : null}
-      <p className="text-sm">
-        You are signed in as <span className="font-medium break-all">{invitation.email}</span>.
-      </p>
-      <Button
-        disabled={accept.isPending}
-        onClick={() =>
-          accept.mutate(undefined, {
-            onError: (error) => isUnavailable(error) && onUnavailable(),
-          })
-        }
-      >
-        {accept.isPending ? "Joining…" : `Join ${invitation.organizationName}`}
+      <FormAlert>
+        You already belong to {current.organization.name}. A FieldOps account can belong to one
+        organization, so you cannot join {invitation.organizationName} with it. Ask them to invite
+        another email address.
+      </FormAlert>
+      <Button asChild variant="outline">
+        <Link to={startPathForRole(current.role)}>Go to {current.organization.name}</Link>
       </Button>
     </div>
   );
