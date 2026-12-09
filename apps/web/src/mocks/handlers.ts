@@ -8,6 +8,9 @@ import type {
   UpdateMachineInput,
   FieldError,
   Paginated,
+  PortalMachine,
+  PortalOrder,
+  PortalOrderSummary,
   UpdateCustomerInput,
   WorkOrder,
   WorkOrderEvent,
@@ -31,6 +34,9 @@ import {
   customerListQuerySchema,
   demoSwitchInputSchema,
   memberListQuerySchema,
+  portalMachineListQuerySchema,
+  portalOrderListQuerySchema,
+  toPortalStatus,
   nextStatus,
   transitionWorkOrderInputSchema,
   updateCustomerInputSchema,
@@ -87,7 +93,48 @@ const validationFailed = (errors: FieldError[]) =>
  */
 const mockMe = (): MeResponse => {
   const role = roleSchema.safeParse(globalThis.sessionStorage?.getItem("fieldops.mockRole"));
-  return role.success ? { ...me, role: role.data } : me;
+  if (!role.success) return me;
+  // A mock customer user belongs to the portal customer, like CustomerAccess in the API.
+  return { ...me, role: role.data, customerId: role.data === "customer" ? portalCustomerId : null };
+};
+
+/** The customer the mock portal shows (FO-046): Nordic Bakery. */
+export const portalCustomerId = "c-1";
+
+/** The portal's view of the customer's orders, with the same fields as the API (FO-045). */
+const portalOrders = (): PortalOrder[] => {
+  const current = workOrders
+    .filter((order) => order.customer.id === portalCustomerId)
+    .map((order) => ({
+      id: order.id,
+      number: order.number,
+      title: order.title,
+      machine: order.machine,
+      status: toPortalStatus(order.status),
+      createdAt: order.createdAt,
+      updatedAt: order.completedAt ?? order.createdAt,
+      description: order.description,
+      completedAt: order.completedAt,
+    }));
+  const past = pastServices
+    .filter((service) =>
+      machines.some((m) => m.id === service.machineId && m.customer.id === portalCustomerId),
+    )
+    .map((service) => ({
+      id: service.id,
+      number: service.number,
+      title: service.title,
+      machine: {
+        id: service.machineId,
+        name: machines.find((m) => m.id === service.machineId)?.name ?? "",
+      },
+      status: toPortalStatus(service.status),
+      createdAt: service.createdAt,
+      updatedAt: service.completedAt ?? service.createdAt,
+      description: "",
+      completedAt: service.completedAt,
+    }));
+  return [...current, ...past].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 };
 
 const invitationStatus = (invitation: MockInvitation): InvitationPreview["status"] =>
@@ -669,5 +716,40 @@ export const handlers = [
   http.post("*/api/v1/demo/switch", async ({ request }) => {
     const { role } = demoSwitchInputSchema.parse(await request.json());
     return HttpResponse.json(demoMe(role));
+  }),
+
+  // Customer portal (FO-045): the portal customer's own data, without internal fields.
+  http.get("*/api/v1/portal/machines", ({ request }) => {
+    const query = portalMachineListQuerySchema.parse(queryOf(request));
+    const orders = portalOrders();
+    const items: PortalMachine[] = machines
+      .filter((machine) => machine.customer.id === portalCustomerId && !machine.archivedAt)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((machine) => ({
+        id: machine.id,
+        name: machine.name,
+        model: machine.model,
+        lastServiceAt: machine.lastServiceAt,
+        openOrderCount: orders.filter(
+          (order) =>
+            order.machine?.id === machine.id &&
+            order.status !== "COMPLETED" &&
+            order.status !== "CANCELLED",
+        ).length,
+      }));
+    return HttpResponse.json(page(items, query.page, query.pageSize));
+  }),
+
+  http.get("*/api/v1/portal/orders", ({ request }) => {
+    const query = portalOrderListQuerySchema.parse(queryOf(request));
+    const items: PortalOrderSummary[] = portalOrders().map(
+      ({ description: _description, completedAt: _completedAt, ...summary }) => summary,
+    );
+    return HttpResponse.json(page(items, query.page, query.pageSize));
+  }),
+
+  http.get("*/api/v1/portal/orders/:id", ({ params }) => {
+    const order = portalOrders().find((o) => o.id === params.id);
+    return order ? HttpResponse.json(order) : workOrderNotFound();
   }),
 ];

@@ -38,6 +38,17 @@ export const WorkOrderListPage = lazy(() =>
     default: m.WorkOrderListPage,
   })),
 );
+export const PortalMachinesPage = lazy(() =>
+  import("@/features/portal/portal-machines-page").then((m) => ({
+    default: m.PortalMachinesPage,
+  })),
+);
+export const PortalOrdersPage = lazy(() =>
+  import("@/features/portal/portal-orders-page").then((m) => ({ default: m.PortalOrdersPage })),
+);
+export const PortalOrderPage = lazy(() =>
+  import("@/features/portal/portal-order-page").then((m) => ({ default: m.PortalOrderPage })),
+);
 export const MembersPage = lazy(() =>
   import("@/features/members/members-page").then((m) => ({ default: m.MembersPage })),
 );
