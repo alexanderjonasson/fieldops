@@ -253,6 +253,17 @@ describe("accept page", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/orders"));
   });
 
+  it("fills in the invited email when the user goes to sign in", async () => {
+    signedOut();
+    renderAt("/invite/inv-ali");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Sign in to accept" }));
+
+    expect((await screen.findByLabelText<HTMLInputElement>("Email")).value).toBe(
+      "ali.new@example.test",
+    );
+  });
+
   it("tells a user signed in with another email to sign out first", async () => {
     renderAt("/invite/inv-ali");
 
