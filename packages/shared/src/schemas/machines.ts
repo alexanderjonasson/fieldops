@@ -36,10 +36,17 @@ export type MachineDetail = z.infer<typeof machineDetailSchema>;
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 
 const dateFormat = z.iso.date();
+const isDate = (value: string) => dateFormat.safeParse(value).success;
+// Tomorrow in UTC: the server runs in UTC, and in Sweden "today" can already be tomorrow there.
+const latestInstallDate = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const optionalDate = z
   .string()
   .trim()
-  .refine((value) => value === "" || dateFormat.safeParse(value).success, "Enter a valid date")
+  .refine((value) => value === "" || isDate(value), "Enter a valid date")
+  .refine(
+    (value) => !isDate(value) || value <= latestInstallDate(),
+    "Install date cannot be in the future",
+  )
   .optional();
 
 export const createMachineInputSchema = z.object({

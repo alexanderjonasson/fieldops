@@ -33,6 +33,20 @@ describe("machine inputs", () => {
     }
   });
 
+  it("rejects an install date in the future, but takes today (FO-069)", () => {
+    const input = { customerId: "c1", name: "Oven 2" };
+    const today = new Date().toISOString().slice(0, 10);
+    expect(createMachineInputSchema.parse({ ...input, installedOn: today }).installedOn).toBe(
+      today,
+    );
+    expect(
+      issueAt(createMachineInputSchema.safeParse({ ...input, installedOn: "2999-01-01" })),
+    ).toEqual([{ path: "installedOn", message: "Install date cannot be in the future" }]);
+    expect(issueAt(updateMachineInputSchema.safeParse({ installedOn: "9999-99-99" }))).toEqual([
+      { path: "installedOn", message: "Enter a valid date" },
+    ]);
+  });
+
   it("caps text lengths", () => {
     const result = createMachineInputSchema.safeParse({
       customerId: "c1",
