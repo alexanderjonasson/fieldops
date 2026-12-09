@@ -20,7 +20,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 
 - **Foundation:** npm workspaces monorepo with strict TypeScript, ESLint and Prettier; Postgres in Docker with Prisma 7; ADR 001–011; wireframes; CLAUDE.md and the contributing guide.
 - **CI:** format, lint, typecheck, unit, integration and Playwright tests, a bundle size budget and a PR title check on every pull request. Deploys run on merge to `main`.
-- **Production:** web on Vercel with an `/api` rewrite to the API on Render, database on Neon. `/health` plus a banner while the free API host wakes up (FO-019, FO-052).
+- **Production:** web on Vercel with an `/api` rewrite to the API on Render, database on Neon. `/health` plus a banner while the free API host wakes up (FO-019, FO-052). Every pull request gets a Vercel preview with sample data and no backend (FO-048).
 - **Auth and members:** sign-up with an organization, sign-in, roles and access control, `req.actor` and `/me`. Invitations by link, the members page and the accept page (FO-011, FO-012, FO-036).
 - **Customers and machines:** API and UI with search, create, edit and archive, and machine pages with service history (FO-015, FO-016, FO-034, FO-035, FO-038).
 - **Work orders:** create and list with URL filters, the detail page with timeline, assignment, the status machine, checklist with a completion rule, time entries, the version conflict dialog, and the technician's "My orders" on a phone (FO-017, FO-018, FO-031–FO-033, FO-041–FO-044).
@@ -49,7 +49,6 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 
 - **Customer portal** (Niklas): scoped portal API, portal UI and service requests (FO-045, FO-046, FO-047). Then the customer step of the E2E chain (FO-053).
 - **Members:** change a member's role or remove a member, with a guard for the last owner (FO-057).
-- **Vercel preview deployments** in MSW mode (FO-048).
 - **Docs and release:** case study, ARCHITECTURE.md and API docs (FO-063), then the v1.0.0 release (FO-066).
 
 ## Known shortcuts
