@@ -15,13 +15,15 @@ const signUpOwner = async (page: Page) => {
 /** Creates an invitation link on the members page, as an owner. */
 const invite = async (page: Page, who: string, role: string, customer?: string) => {
   await page.goto("/members/invite");
-  await page
+  // The panel: the members page behind it has a "Role for …" select on each row (FO-057).
+  const panel = page.getByRole("dialog");
+  await panel
     .getByLabel("Email")
     .fill(`${who}+${Date.now()}-${test.info().workerIndex}@example.test`);
-  await page.getByLabel("Role").selectOption({ label: role });
-  if (customer) await page.getByLabel("Customer").selectOption({ label: customer });
-  await page.getByRole("button", { name: "Create link" }).click();
-  return page.getByLabel("Invitation link").inputValue();
+  await panel.getByLabel("Role", { exact: true }).selectOption({ label: role });
+  if (customer) await panel.getByLabel("Customer").selectOption({ label: customer });
+  await panel.getByRole("button", { name: "Create link" }).click();
+  return panel.getByLabel("Invitation link").inputValue();
 };
 
 // The critical chain (FO-053), against the real API and database: the office creates and
