@@ -4,7 +4,7 @@ Service-order management for small service companies. Dispatchers create and ass
 
 Built by two developers, Alexander and Niklas, as a portfolio project with the workflow of a professional team: issues, small pull requests reviewed by the other developer, CI on every change, and decisions recorded as ADRs.
 
-**Live:** [fieldops-drab-three.vercel.app](https://fieldops-drab-three.vercel.app). The API runs on a free host that sleeps when idle, so the first request can take up to a minute. Sign up to get your own organization. One-click demo users for every role are on the way (FO-050).
+**Live:** [fieldops-drab-three.vercel.app](https://fieldops-drab-three.vercel.app). The API runs on a free host that sleeps when idle, so the first request can take up to a minute. Open a one-click demo as a dispatcher, technician or customer, or sign up to get your own organization.
 
 React · TypeScript · Express · PostgreSQL · Prisma · Better Auth · TanStack Query · Tailwind · Playwright
 
@@ -20,9 +20,16 @@ React · TypeScript · Express · PostgreSQL · Prisma · Better Auth · TanStac
 
 - **Dispatchers** create work orders for a customer and machine, assign technicians, and follow every order in a filterable list.
 - **Technicians** see their own orders on a phone, work through the checklist, log time and move the order to completed.
-- **Customers** (in progress) see their own machines and orders in a portal and request a service visit.
-- **Owners and admins** do everything a dispatcher does, and also invite members and set their roles.
+- **Customers** see their own machines and orders in a portal and request a service visit.
+- **Owners and admins** do everything a dispatcher does, and also invite members, change their roles and remove them.
 - **Dispatchers** also keep the customer and machine registers up to date.
+
+## Documentation
+
+- [Case study](docs/CASE_STUDY.md): the problem, how we worked, and the problems we hit on the way.
+- [Architecture](docs/ARCHITECTURE.md): layers, tenancy, the permission matrix, the data model, the web app and testing.
+- [API reference](docs/API.md): every endpoint, its roles, and the schemas it takes and answers.
+- [Deploy](docs/DEPLOY.md), [security](docs/security.md), [accessibility](docs/accessibility.md) and [performance](docs/performance.md).
 
 ## Architecture
 
@@ -95,7 +102,7 @@ Every task had one owner and was reviewed by the other developer. The full list 
 | API foundations          | API client, error type and MSW mock mode on the web side (FO-014)                                                                                            | Error handling, request IDs and logging (FO-013)                                                             |
 | Work orders              | API, list, detail page, assignment, status machine, checklist, time entries, technician view, conflict dialog (FO-017, FO-018, FO-031–FO-033, FO-041–FO-044) |                                                                                                              |
 | Customers and machines   |                                                                                                                                                              | API and UI, archiving, service history (FO-015, FO-016, FO-034, FO-035, FO-038)                              |
-| Customer portal and demo | Landing page and demo role switcher (FO-051)                                                                                                                 | Portal, service requests and demo mode, in progress (FO-045–FO-047, FO-050), waking-server banner (FO-052)   |
+| Customer portal and demo | Landing page and demo role switcher (FO-051)                                                                                                                 | Portal, service requests and demo mode (FO-045–FO-047, FO-050), waking-server banner (FO-052)                |
 | UI foundations           |                                                                                                                                                              | App shell, navigation and design system (FO-020)                                                             |
 | Quality                  | End-to-end tests, accessibility, performance (FO-037, FO-054, FO-058, FO-061)                                                                                | Security headers and rate limits, seed data (FO-055, FO-056)                                                 |
 
