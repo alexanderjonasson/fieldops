@@ -10,6 +10,8 @@ export const errorCodeSchema = z.enum([
   /** 410: the invitation expired, was accepted already or was revoked (FO-036). */
   "INVITATION_UNAVAILABLE",
   "RATE_LIMITED",
+  /** 409: the change would leave the organization without an owner (FO-057). */
+  "LAST_OWNER",
   "INTERNAL",
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;

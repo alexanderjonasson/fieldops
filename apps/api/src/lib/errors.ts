@@ -9,6 +9,7 @@ const statusForCode: Record<ErrorCode, number> = {
   INVALID_TRANSITION: 409,
   INVITATION_UNAVAILABLE: 410,
   RATE_LIMITED: 429,
+  LAST_OWNER: 409,
   INTERNAL: 500,
 };
 
@@ -56,6 +57,11 @@ export const notFound = (what = "Resource") => new DomainError("NOT_FOUND", `${w
 
 export const invalidTransition = (detail: string) =>
   new DomainError("INVALID_TRANSITION", "This status change is not allowed", { detail });
+
+export const lastOwner = () =>
+  new DomainError("LAST_OWNER", "An organization needs at least one owner", {
+    detail: "Make someone else an owner first.",
+  });
 
 export const versionConflict = () =>
   new DomainError("VERSION_CONFLICT", "Someone else changed this. Reload and try again.");
