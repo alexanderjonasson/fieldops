@@ -12,11 +12,22 @@ const signUpOwner = async (page: Page) => {
   await expect(page.getByRole("heading", { level: 1, name: "Work orders" })).toBeVisible();
 };
 
+/** Creates an invitation link on the members page, as an owner. */
+const invite = async (page: Page, who: string, role: string, customer?: string) => {
+  await page.goto("/members/invite");
+  await page
+    .getByLabel("Email")
+    .fill(`${who}+${Date.now()}-${test.info().workerIndex}@example.test`);
+  await page.getByLabel("Role").selectOption({ label: role });
+  if (customer) await page.getByLabel("Customer").selectOption({ label: customer });
+  await page.getByRole("button", { name: "Create link" }).click();
+  return page.getByLabel("Invitation link").inputValue();
+};
+
 // The critical chain (FO-053), against the real API and database: the office creates and
-// assigns an order, the technician completes it on a phone, and the office sees it done.
-// The owner dispatches: owners can do everything a dispatcher can.
-// shortcut: stops at the office; the customer portal step is added with FO-046
-test("an order goes from dispatch to a technician and back as completed", async ({
+// assigns an order, the technician completes it on a phone, and the office and the
+// customer see it done. The owner dispatches: owners can do everything a dispatcher can.
+test("an order goes from dispatch to a technician and is completed for the customer", async ({
   page,
   browser,
 }) => {
@@ -28,12 +39,7 @@ test("an order goes from dispatch to a technician and back as completed", async 
   await expect(page.getByRole("cell", { name: "Nordic Bakery" })).toBeVisible();
 
   // Invite a technician and pass the link on, as a dispatcher would by chat.
-  await page.goto("/members/invite");
-  const technicianEmail = `tech+${Date.now()}-${test.info().workerIndex}@example.test`;
-  await page.getByLabel("Email").fill(technicianEmail);
-  await page.getByLabel("Role").selectOption({ label: "Technician" });
-  await page.getByRole("button", { name: "Create link" }).click();
-  const invitationLink = await page.getByLabel("Invitation link").inputValue();
+  const invitationLink = await invite(page, "tech", "Technician");
 
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const technician = await phone.newPage();
@@ -81,4 +87,20 @@ test("an order goes from dispatch to a technician and back as completed", async 
   // The office sees the order completed.
   await page.goto("/orders");
   await expect(page.getByRole("row", { name: /Oven not heating/ })).toContainText("Completed");
+
+  // The customer joins the portal and sees the order done.
+  const customerLink = await invite(page, "customer", "Customer", "Nordic Bakery");
+  const bakery = await browser.newContext();
+  const customer = await bakery.newPage();
+  await customer.goto(customerLink);
+  await customer.getByLabel("Your name").fill("Nora Bakery");
+  await customer.getByLabel("Password").fill("correct-horse-battery");
+  await customer.getByRole("button", { name: "Create account and join" }).click();
+  await expect(customer.getByRole("heading", { level: 1, name: "My machines" })).toBeVisible();
+  await customer.getByRole("link", { name: "My orders" }).click();
+  await expect(customer.getByRole("row", { name: /Oven not heating/ })).toContainText("Completed");
+  await customer.getByRole("link", { name: "Oven not heating" }).click();
+  await expect(customer.getByRole("heading", { level: 1 })).toContainText("Oven not heating");
+  await expect(customer.getByText("Completed", { exact: true }).first()).toBeVisible();
+  await bakery.close();
 });
