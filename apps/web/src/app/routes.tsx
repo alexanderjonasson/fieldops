@@ -16,6 +16,9 @@ import {
   InviteSheet,
   MembersPage,
   MyOrdersPage,
+  PortalMachinesPage,
+  PortalOrderPage,
+  PortalOrdersPage,
   WorkOrderDetailPage,
   WorkOrderListPage,
 } from "./pages";
@@ -28,6 +31,8 @@ const pages: Record<string, ReactNode> = {
   "/machines": <MachineListPage />,
   "/my-orders": <MyOrdersPage />,
   "/members": <MembersPage />,
+  "/portal": <PortalMachinesPage />,
+  "/portal/orders": <PortalOrdersPage />,
 };
 
 // Child routes rendered in a page's <Outlet />, such as a panel over a list.
@@ -41,10 +46,7 @@ const pageChildren: Record<string, RouteObject[]> = {
 };
 
 // Which task builds each remaining page. Move it to `pages` when that task lands.
-const pageTask: Record<string, string> = {
-  "/portal": "FO-046",
-  "/portal/orders": "FO-046",
-};
+const pageTask: Record<string, string> = {};
 
 export const routes: RouteObject[] = [
   // Public: every other page needs a session.
@@ -91,6 +93,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole roles={[...staff, "technician"]}>
             <WorkOrderDetailPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "/portal/orders/:id",
+        element: (
+          <RequireRole roles={["customer"]}>
+            <PortalOrderPage />
           </RequireRole>
         ),
       },
