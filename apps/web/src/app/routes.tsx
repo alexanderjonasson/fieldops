@@ -19,6 +19,7 @@ import {
   PortalMachinesPage,
   PortalOrderPage,
   PortalOrdersPage,
+  ServiceRequestSheet,
   WorkOrderDetailPage,
   WorkOrderListPage,
 } from "./pages";
@@ -43,6 +44,7 @@ const pageChildren: Record<string, RouteObject[]> = {
   ],
   "/machines": [{ path: "new", element: <MachineFormSheet /> }],
   "/members": [{ path: "invite", element: <InviteSheet /> }],
+  "/portal": [{ path: "request", element: <ServiceRequestSheet /> }],
 };
 
 // Which task builds each remaining page. Move it to `pages` when that task lands.

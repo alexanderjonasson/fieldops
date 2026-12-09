@@ -1,18 +1,36 @@
 import type { PortalMachine } from "@fieldops/shared";
+import { Wrench } from "lucide-react";
+import { Suspense } from "react";
+import { Link, Outlet } from "react-router";
+import { Button } from "@/components/ui/button";
 import { formatDay } from "@/features/machines/format";
 import { PageHeader } from "@/shared/ui/page";
 import { usePortalMachines } from "./api";
 import { LoadError, Loading, Message, Pagination } from "./portal-ui";
+import { requestLink } from "./request-link";
 import { usePageParam } from "./use-page-param";
 
-/** /portal: the customer's start page, one card per machine (docs/design/portal.svg). */
+/**
+ * /portal: the customer's start page, one card per machine (docs/design/portal.svg). "Request
+ * service" opens /portal/request as a panel over the page (FO-047).
+ */
 export function PortalMachinesPage() {
   const [page, setPage] = usePageParam();
   const machines = usePortalMachines(page);
 
   return (
     <>
-      <PageHeader title="My machines" />
+      <PageHeader
+        title="My machines"
+        actions={
+          <Button asChild>
+            <Link to={requestLink()}>
+              <Wrench aria-hidden="true" />
+              Request service
+            </Link>
+          </Button>
+        }
+      />
       {machines.isPending ? (
         <Loading label="Loading machines…" className="h-28 w-full" />
       ) : machines.isError ? (
@@ -44,6 +62,11 @@ export function PortalMachinesPage() {
           />
         </div>
       )}
+
+      {/* The panel loads as its own chunk: keep the machines on screen meanwhile. */}
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
     </>
   );
 }
@@ -68,6 +91,14 @@ function MachineCard({ machine }: { machine: PortalMachine }) {
           </dd>
         </div>
       </dl>
+      <p className="mt-3">
+        <Link
+          to={requestLink(machine.id)}
+          className="text-sm font-medium underline underline-offset-4 hover:text-primary"
+        >
+          Request service <span className="sr-only">for {machine.name}</span>
+        </Link>
+      </p>
     </article>
   );
 }

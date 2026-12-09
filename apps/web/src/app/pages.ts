@@ -49,6 +49,11 @@ export const PortalOrdersPage = lazy(() =>
 export const PortalOrderPage = lazy(() =>
   import("@/features/portal/portal-order-page").then((m) => ({ default: m.PortalOrderPage })),
 );
+export const ServiceRequestSheet = lazy(() =>
+  import("@/features/portal/service-request-sheet").then((m) => ({
+    default: m.ServiceRequestSheet,
+  })),
+);
 export const MembersPage = lazy(() =>
   import("@/features/members/members-page").then((m) => ({ default: m.MembersPage })),
 );

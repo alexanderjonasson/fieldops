@@ -31,6 +31,7 @@ import {
   updateMachineInputSchema,
   createTimeEntryInputSchema,
   createWorkOrderInputSchema,
+  createServiceRequestInputSchema,
   customerListQuerySchema,
   demoSwitchInputSchema,
   memberListQuerySchema,
@@ -746,6 +747,52 @@ export const handlers = [
       ({ description: _description, completedAt: _completedAt, ...summary }) => summary,
     );
     return HttpResponse.json(page(items, query.page, query.pageSize));
+  }),
+
+  // Service request (FO-047): a NEW order with source CUSTOMER on one of the customer's machines.
+  http.post("*/api/v1/portal/orders", async ({ request }) => {
+    const input = createServiceRequestInputSchema.parse(await request.json());
+    const machine = machines.find(
+      (m) => m.id === input.machineId && m.customer.id === portalCustomerId,
+    );
+    if (!machine) return validationFailed([{ path: "machineId", message: "Machine not found" }]);
+    if (machine.archivedAt) {
+      return validationFailed([{ path: "machineId", message: "Machine is archived" }]);
+    }
+    const createdAt = new Date().toISOString();
+    const order: WorkOrder = {
+      id: crypto.randomUUID(),
+      number: `WO-${1001 + workOrders.length}`,
+      title: input.title,
+      description: input.description,
+      status: "NEW",
+      priority: "NORMAL",
+      source: "CUSTOMER",
+      customer: machine.customer,
+      machine: { id: machine.id, name: machine.name },
+      assignee: null,
+      scheduledFor: null,
+      createdAt,
+      completedAt: null,
+      version: 0,
+    };
+    workOrders.unshift(order);
+    const user = mockMe().user;
+    workOrderEvents.set(order.id, [
+      {
+        id: `e-${order.id}`,
+        type: "CREATED",
+        actor: { id: user.id, name: user.name },
+        fromStatus: null,
+        toStatus: "NEW",
+        assignee: null,
+        createdAt,
+      },
+    ]);
+    return HttpResponse.json(
+      portalOrders().find((o) => o.id === order.id),
+      { status: 201 },
+    );
   }),
 
   http.get("*/api/v1/portal/orders/:id", ({ params }) => {

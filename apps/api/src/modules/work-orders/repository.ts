@@ -3,6 +3,7 @@ import type {
   Prisma,
   WorkOrderEventType,
   WorkOrderPriority,
+  WorkOrderSource,
   WorkOrderStatus,
 } from "../../generated/prisma/client";
 import { prisma } from "../../db/client";
@@ -43,6 +44,8 @@ export type NewWorkOrder = {
   description: string;
   priority: WorkOrderPriority;
   scheduledFor: Date | null;
+  /** CUSTOMER for a service request from the portal (FO-047). Defaults to INTERNAL. */
+  source?: WorkOrderSource;
 };
 
 const summaryInclude = {

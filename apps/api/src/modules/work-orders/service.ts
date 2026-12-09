@@ -202,7 +202,7 @@ export const createWorkOrderService = (repository: WorkOrderRepository) => {
 
     async create(actor: Actor, input: CreateInput): Promise<WorkOrder> {
       assertCan(actor.role, { workOrder: ["create"] });
-      // shortcut: customer users create service requests in FO-047, with their own rules
+      // Customer users send service requests through POST /portal/orders instead (FO-047).
       if (actor.role === "customer") throw forbidden();
 
       const { customerId, machineId, title, description, priority, scheduledFor } = input;

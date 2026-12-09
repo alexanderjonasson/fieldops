@@ -32,6 +32,15 @@ describe("work order detail", () => {
     expect(timeline().getByText(/Maria Dispatcher/)).toBeDefined();
   });
 
+  it("marks a service request from the portal (FO-047)", async () => {
+    workOrders.find((o) => o.id === "wo-4")!.source = "CUSTOMER";
+    renderAt("/orders/wo-4");
+
+    await heading("WO-1004 · Pump leaking oil");
+    expect(screen.getByText("Customer request")).toBeDefined();
+    expect(screen.getByText(/^Requested in the portal/)).toBeDefined();
+  });
+
   it("assigns a technician from the dialog", async () => {
     renderAt("/orders/wo-4");
     await heading("WO-1004 · Pump leaking oil");

@@ -216,3 +216,109 @@ describe("portal access", () => {
     await customerUser.agent.get("/api/v1/portal/orders/no-such-order").expect(404);
   });
 });
+
+describe("POST /api/v1/portal/orders", () => {
+  const request = (as: SignedIn, body: Record<string, unknown>) =>
+    as.agent.post("/api/v1/portal/orders").send(body);
+
+  it("creates a NEW order with source CUSTOMER that the dispatcher sees first", async () => {
+    const { owner, ours, machine, customerUser } = await setup();
+
+    const response = await request(customerUser, {
+      machineId: machine.id,
+      title: " Door does not close ",
+      description: "Since this morning",
+    }).expect(201);
+
+    const created = portalOrderSchema.parse(response.body);
+    expect(created).toMatchObject({
+      title: "Door does not close",
+      description: "Since this morning",
+      machine: { id: machine.id, name: "Oven 2" },
+      status: "RECEIVED",
+      completedAt: null,
+    });
+    expect(Object.keys(response.body as object).sort()).toEqual(
+      Object.keys(portalOrderSchema.shape).sort(),
+    );
+
+    const internal = workOrderSchema.parse(
+      (await owner.agent.get(`/api/v1/work-orders/${created.id}`).expect(200)).body,
+    );
+    expect(internal).toMatchObject({
+      number: created.number,
+      status: "NEW",
+      source: "CUSTOMER",
+      priority: "NORMAL",
+      customer: { id: ours.id },
+      assignee: null,
+    });
+    const list = (await owner.agent.get("/api/v1/work-orders?status=NEW").expect(200)).body as {
+      items: { id: string }[];
+    };
+    expect(list.items[0]?.id).toBe(created.id);
+    expect((await ordersOf(customerUser)).items[0]?.id).toBe(created.id);
+  });
+
+  it("records who asked in the timeline", async () => {
+    const { owner, machine, customerUser } = await setup();
+    const created = portalOrderSchema.parse(
+      (await request(customerUser, { machineId: machine.id, title: "Noise" }).expect(201)).body,
+    );
+
+    const events = (await owner.agent.get(`/api/v1/work-orders/${created.id}/events`).expect(200))
+      .body as { items: { type: string; actor: { id: string } }[] };
+    expect(events.items.map((event) => [event.type, event.actor.id])).toEqual([
+      ["CREATED", customerUser.userId],
+    ]);
+  });
+
+  it("refuses another customer's machine, another organization's and an archived one", async () => {
+    const { owner, theirs, ours, customerUser } = await setup();
+    const theirMachine = await createMachine(owner, { customerId: theirs.id, name: "Theirs" });
+    const archived = await createMachine(owner, { customerId: ours.id, name: "Old oven" });
+    await owner.agent.post(`/api/v1/machines/${archived.id}/archive`).expect(200);
+    const other = await signUpOwner("Theirs AB");
+    const otherMachine = await createMachine(other, {
+      customerId: (await createCustomer(other, "Their customer")).id,
+      name: "Elsewhere",
+    });
+
+    for (const [machineId, message] of [
+      [theirMachine.id, "Machine not found"],
+      [otherMachine.id, "Machine not found"],
+      [archived.id, "Machine is archived"],
+    ] as const) {
+      const response = await request(customerUser, { machineId, title: "Help" }).expect(400);
+      expect(problemDetailsSchema.parse(response.body).errors).toEqual([
+        { path: "machineId", message },
+      ]);
+    }
+    expect(await prisma.workOrder.count({ where: { source: "CUSTOMER" } })).toBe(0);
+  });
+
+  it("needs a title", async () => {
+    const { machine, customerUser } = await setup();
+    const response = await request(customerUser, { machineId: machine.id, title: "  " }).expect(
+      400,
+    );
+    expect(problemDetailsSchema.parse(response.body).errors?.map((e) => e.path)).toEqual(["title"]);
+  });
+
+  it("refuses staff and a customer user without a linked customer", async () => {
+    const { owner, machine } = await setup();
+    const unlinked = await signInAs("customer", owner.organizationId);
+
+    await request(owner, { machineId: machine.id, title: "Help" }).expect(403);
+    const response = await request(unlinked, { machineId: machine.id, title: "Help" }).expect(400);
+    expect(problemDetailsSchema.parse(response.body).errors?.[0]?.path).toBe("machineId");
+  });
+
+  it("is still 403 on the internal create endpoint for customer users", async () => {
+    const { ours, customerUser } = await setup();
+    await customerUser.agent
+      .post("/api/v1/work-orders")
+      .send({ customerId: ours.id, title: "Help" })
+      .expect(403);
+  });
+});
