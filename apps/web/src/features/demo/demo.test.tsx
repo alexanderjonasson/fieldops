@@ -87,7 +87,7 @@ describe("landing page", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Open as dispatcher" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Too many demos started. Try again in a minute.",
+      "Too many demos started from this network. Please try again in a few minutes.",
     );
     expect(screen.getByRole("button", { name: "Open as dispatcher" })).toHaveProperty(
       "disabled",

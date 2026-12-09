@@ -18,5 +18,5 @@ export const startDemo = async (role: DemoRole) => {
 
 export const demoFailureMessage = (error: unknown) =>
   error instanceof ApiError && error.status === 429
-    ? "Too many demos started. Try again in a minute."
+    ? "Too many demos started from this network. Please try again in a few minutes."
     : "The demo could not start. Please try again.";

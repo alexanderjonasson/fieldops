@@ -117,6 +117,7 @@ model Organization {
   timeEntries     TimeEntry[]
   customerAccess  CustomerAccess[]
   counter         OrgCounter?
+  demo            DemoOrganization?
 
   @@map("organizations")
 }
@@ -305,6 +306,21 @@ model WorkOrderEvent {
 
 // Next readable work order number per organization. Bumped with an atomic upsert, so two
 // orders created at the same time can never get the same number.
+// Marks an organization made by POST /demo (FO-050), with the three users a visitor can be.
+// Demos older than 24 hours are deleted the next time someone starts a demo.
+model DemoOrganization {
+  organizationId String   @id @map("organization_id")
+  dispatcherId   String   @map("dispatcher_id")
+  technicianId   String   @map("technician_id")
+  customerUserId String   @map("customer_user_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@map("demo_organizations")
+}
+
 model OrgCounter {
   organizationId      String @id @map("organization_id")
   nextWorkOrderNumber Int    @default(1001) @map("next_work_order_number")
