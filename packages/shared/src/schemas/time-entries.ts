@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, isoDateTimeSchema } from "./common";
+import { idSchema, isoDateTimeSchema, latestPastDate } from "./common";
 
 /** One working day is the most a single entry can hold. */
 const MAX_MINUTES = 24 * 60;
@@ -36,8 +36,11 @@ export const createTimeEntryInputSchema = z.object({
     .int("Whole minutes only")
     .min(1, "Must be more than 0 minutes")
     .max(MAX_MINUTES, "At most 24 hours in one entry"),
-  /** Defaults to today on the server. */
-  workedOn: z.iso.date().optional(),
+  /** Defaults to today on the server. Work cannot be logged on a day that has not come yet. */
+  workedOn: z.iso
+    .date()
+    .refine((value) => value <= latestPastDate(), "Work day cannot be in the future")
+    .optional(),
   note: z.string().trim().max(500).default(""),
 });
 export type CreateTimeEntryInput = z.input<typeof createTimeEntryInputSchema>;

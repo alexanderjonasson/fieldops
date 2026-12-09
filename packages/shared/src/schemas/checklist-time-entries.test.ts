@@ -24,6 +24,18 @@ describe("time entry inputs", () => {
     expect(createTimeEntryInputSchema.parse({ minutes: 30 })).toEqual({ minutes: 30, note: "" });
   });
 
+  it("rejects a work day in the future, but takes today and a past day (FO-074)", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    expect(createTimeEntryInputSchema.parse({ minutes: 30, workedOn: today }).workedOn).toBe(today);
+    expect(
+      createTimeEntryInputSchema.safeParse({ minutes: 30, workedOn: "2020-01-01" }).success,
+    ).toBe(true);
+    const future = createTimeEntryInputSchema.safeParse({ minutes: 30, workedOn: "2999-01-01" });
+    expect(future.error?.issues.map(({ path, message }) => ({ path, message }))).toEqual([
+      { path: ["workedOn"], message: "Work day cannot be in the future" },
+    ]);
+  });
+
   it("takes the work day as a plain date", () => {
     expect(
       createTimeEntryInputSchema.safeParse({ minutes: 30, workedOn: "2026-12-08" }).success,

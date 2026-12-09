@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { idSchema, isoDateTimeSchema, paginated, paginationQuerySchema } from "./common";
+import {
+  idSchema,
+  isoDateTimeSchema,
+  latestPastDate,
+  paginated,
+  paginationQuerySchema,
+} from "./common";
 import { workOrderStatusSchema } from "./work-orders";
 
 const ref = z.object({ id: idSchema, name: z.string() });
@@ -37,14 +43,12 @@ const optionalText = (max: number) => z.string().trim().max(max).optional();
 
 const dateFormat = z.iso.date();
 const isDate = (value: string) => dateFormat.safeParse(value).success;
-// Tomorrow in UTC: the server runs in UTC, and in Sweden "today" can already be tomorrow there.
-const latestInstallDate = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const optionalDate = z
   .string()
   .trim()
   .refine((value) => value === "" || isDate(value), "Enter a valid date")
   .refine(
-    (value) => !isDate(value) || value <= latestInstallDate(),
+    (value) => !isDate(value) || value <= latestPastDate(),
     "Install date cannot be in the future",
   )
   .optional();
