@@ -32,5 +32,5 @@ A FieldOps account belongs to exactly one organization in v1. Someone who works 
 
 - No user can end up in an organization they cannot reach.
 - An admin learns that an email has an account in some FieldOps organization, but not which one. We accept that: sign-up already says "already has an account" to anyone with an invitation link.
-- A member removed from their organization (FO-057) has no organization, and `/me` is then 401. Before FO-057 ships, decide how such a user signs in to accept a new invitation.
+- A member removed from their organization (FO-057) has no organization, and `/me` is then 401. Decided in FO-057: removing signs them out and keeps their account. They sign in from a new invitation link and accept it, which needs only a session.
 - Moving to several organizations later means a new ADR that supersedes this one, the switcher described above, and removing the two checks in `modules/invitations/service.ts`.
