@@ -175,8 +175,11 @@ function WrongAccount({
     setSigningOut(true);
     await signOut();
     // Signed out: /me answers 401, and the sign-up form shows.
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "invites" });
-    await queryClient.invalidateQueries({ queryKey: meQueryKey });
+    // Reset, not remove, the me query: the page is still subscribed to it (FO-072).
+    queryClient.removeQueries({
+      predicate: (query) => query.queryKey[0] !== "invites" && query.queryKey[0] !== meQueryKey[0],
+    });
+    await queryClient.resetQueries({ queryKey: meQueryKey });
     setSigningOut(false);
   };
 
