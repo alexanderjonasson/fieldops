@@ -245,7 +245,11 @@ function SignUpAndJoin({
           setFormError(
             <>
               {invitation.email} already has an account.{" "}
-              <Link to={signIn} className="font-medium underline underline-offset-4">
+              <Link
+                to={signIn}
+                state={{ email: invitation.email }}
+                className="font-medium underline underline-offset-4"
+              >
                 Sign in to accept
               </Link>
               .
@@ -302,7 +306,11 @@ function SignUpAndJoin({
       </form>
       <p className="mt-6 text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link to={signIn} className="font-medium text-foreground underline underline-offset-4">
+        <Link
+          to={signIn}
+          state={{ email: invitation.email }}
+          className="font-medium text-foreground underline underline-offset-4"
+        >
           Sign in to accept
         </Link>
       </p>

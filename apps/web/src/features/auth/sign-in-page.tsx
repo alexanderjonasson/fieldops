@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { meQueryOptions } from "@/features/session/use-me";
@@ -31,6 +31,9 @@ const failureMessage = (error: unknown) => {
 export function SignInPage() {
   const queryClient = useQueryClient();
   const [search] = useSearchParams();
+  // The accept page passes the invited email, so the user does not have to type it again.
+  const { state } = useLocation() as { state: { email?: unknown } | null };
+  const invitedEmail = typeof state?.email === "string" ? state.email : undefined;
   const formRef = useRef<HTMLFormElement>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<SignInValues>>({});
 
@@ -72,6 +75,7 @@ export function SignInPage() {
           type="email"
           label="Email"
           autoComplete="email"
+          defaultValue={invitedEmail}
           error={fieldErrors.email}
         />
         <FormField
