@@ -167,6 +167,12 @@ export const createMachineService = (repository: MachineRepository) => {
         notes: null,
         ...toData(input),
       };
+      if (
+        data.serialNumber &&
+        (await repository.serialTaken(actor.organizationId, data.serialNumber))
+      ) {
+        throw serialInUse();
+      }
       try {
         return toMachine(
           await repository.create(actor.organizationId, {
@@ -193,8 +199,15 @@ export const createMachineService = (repository: MachineRepository) => {
           throw validationFailed([{ path: "customerId", message: machineHasOrders }]);
         }
       }
+      const data = toData(input);
+      if (
+        data.serialNumber &&
+        (await repository.serialTaken(actor.organizationId, data.serialNumber, id))
+      ) {
+        throw serialInUse();
+      }
       try {
-        const row = await repository.update(actor.organizationId, id, toData(input));
+        const row = await repository.update(actor.organizationId, id, data);
         if (!row) throw notFound("Machine");
         return toMachine(row);
       } catch (error) {

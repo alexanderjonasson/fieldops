@@ -26,6 +26,7 @@ const fakeRepository = () =>
     findById: vi.fn().mockResolvedValue(row),
     countOpenOrders: vi.fn().mockResolvedValue(2),
     countOrders: vi.fn().mockResolvedValue(0),
+    serialTaken: vi.fn().mockResolvedValue(false),
     findCustomer: vi.fn().mockResolvedValue({ archivedAt: null }),
     create: vi.fn().mockResolvedValue(row),
     update: vi.fn().mockResolvedValue(row),

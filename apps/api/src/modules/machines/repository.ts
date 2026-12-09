@@ -1,6 +1,6 @@
 import { Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../db/client";
-import { containsText } from "../../lib/search";
+import { containsText, escapeLike } from "../../lib/search";
 
 /**
  * Which machines a query may touch. Always carries the actor's organization (ADR-008);
@@ -108,6 +108,21 @@ export const machineRepository = {
   /** Open and closed: any order ties the machine to its customer (FO-067). */
   countOrders(organizationId: string, machineId: string): Promise<number> {
     return prisma.workOrder.count({ where: { organizationId, machineId } });
+  },
+
+  /** "ABC-1" and "abc-1" are the same serial number (FO-069). The unique index is exact only. */
+  async serialTaken(organizationId: string, serialNumber: string, exceptId?: string) {
+    // shortcut: check then write, so two simultaneous requests can both pass; a unique index on
+    // lower(serial_number) closes that, if it ever matters
+    const count = await prisma.machine.count({
+      where: {
+        organizationId,
+        // equals + insensitive is ILIKE, so % and _ must be escaped.
+        serialNumber: { equals: escapeLike(serialNumber), mode: "insensitive" },
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+    });
+    return count > 0;
   },
 
   /** For create and update: the customer must be in the organization and not archived. */
