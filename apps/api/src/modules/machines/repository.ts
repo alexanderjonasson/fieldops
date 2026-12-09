@@ -112,6 +112,8 @@ export const machineRepository = {
 
   /** "ABC-1" and "abc-1" are the same serial number (FO-069). The unique index is exact only. */
   async serialTaken(organizationId: string, serialNumber: string, exceptId?: string) {
+    // shortcut: check then write, so two simultaneous requests can both pass; a unique index on
+    // lower(serial_number) closes that, if it ever matters
     const count = await prisma.machine.count({
       where: {
         organizationId,
