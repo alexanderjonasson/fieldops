@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormAlert } from "@/features/auth/form-alert";
@@ -137,8 +138,12 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
             {order.number} · {order.title}
           </h1>
           <StatusBadge status={order.status} />
+          {order.source === "CUSTOMER" ? <Badge variant="secondary">Customer request</Badge> : null}
         </div>
-        <p className="text-sm text-muted-foreground">Created {formatDate(order.createdAt)}</p>
+        <p className="text-sm text-muted-foreground">
+          {order.source === "CUSTOMER" ? "Requested in the portal" : "Created"}{" "}
+          {formatDate(order.createdAt)}
+        </p>
 
         {transition.error ? <TransitionError error={transition.error} /> : null}
         <VersionConflictDialog error={transition.error} onReload={transition.reset} />

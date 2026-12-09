@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -142,5 +142,86 @@ describe("portal: my orders", () => {
     expect(screen.getByText("Could not load your orders")).toBeDefined();
     await userEvent.click(retry);
     expect(await orderRows()).toHaveLength(4);
+  });
+});
+
+describe("portal: request service", () => {
+  it("sends a request from a machine card and shows it first in My orders", async () => {
+    signedInAsCustomer();
+    const router = renderAt("/portal");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Request service for Oven 2" }));
+    // The panel and My orders load as their own chunks: allow for a busy test run.
+    const panel = await screen.findByRole("dialog", { name: "Request service" }, { timeout: 3000 });
+    // The select remounts when the machines arrive: query it again each time.
+    await waitFor(
+      () => expect(within(panel).getByLabelText<HTMLSelectElement>("Machine").value).toBe("m-1"),
+      { timeout: 3000 },
+    );
+    await userEvent.type(within(panel).getByLabelText("What is wrong?"), "Door does not close");
+    await userEvent.type(within(panel).getByLabelText("Details"), "Since this morning");
+    await userEvent.click(within(panel).getByRole("button", { name: "Send request" }));
+
+    const sent = await screen.findByText("Request sent.", {}, { timeout: 3000 });
+    expect(router.state.location.pathname).toBe("/portal/orders");
+    expect(sent.closest("div")?.textContent).toContain("WO-1005 is first in your orders.");
+    const rows = await orderRows();
+    expect(rows[0]?.textContent).toContain("Door does not close");
+    expect(rows[0]?.textContent).toContain("Received");
+  });
+
+  it("asks for a machine and a title before sending", async () => {
+    signedInAsCustomer();
+    renderAt("/portal/request");
+
+    const panel = await screen.findByRole("dialog", { name: "Request service" });
+    await waitFor(() =>
+      expect(within(panel).getByLabelText<HTMLSelectElement>("Machine").disabled).toBe(false),
+    );
+    await userEvent.click(within(panel).getByRole("button", { name: "Send request" }));
+
+    expect(document.getElementById("machineId-error")?.textContent).toBe("Choose a machine");
+    expect(within(panel).getByText("Tell us what is wrong")).toBeDefined();
+    await waitFor(() => expect(document.activeElement?.id).toBe("machineId"));
+  });
+
+  it("shows the API's field error", async () => {
+    signedInAsCustomer();
+    server.use(
+      http.post("*/api/v1/portal/orders", () =>
+        HttpResponse.json(
+          {
+            type: "about:blank",
+            title: "Validation failed",
+            status: 400,
+            code: "VALIDATION_FAILED",
+            errors: [{ path: "machineId", message: "Machine is archived" }],
+          },
+          { status: 400, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    renderAt("/portal/request?machine=m-1");
+
+    const panel = await screen.findByRole("dialog", { name: "Request service" });
+    await waitFor(() =>
+      expect(within(panel).getByLabelText<HTMLSelectElement>("Machine").value).toBe("m-1"),
+    );
+    await userEvent.type(within(panel).getByLabelText("What is wrong?"), "Noise");
+    await userEvent.click(within(panel).getByRole("button", { name: "Send request" }));
+
+    expect(await within(panel).findByText("Machine is archived")).toBeDefined();
+  });
+
+  it("closes on Cancel and returns to My machines", async () => {
+    signedInAsCustomer();
+    const router = renderAt("/portal");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Request service" }));
+    const panel = await screen.findByRole("dialog", { name: "Request service" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/portal"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

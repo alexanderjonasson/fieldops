@@ -1,20 +1,25 @@
 import type { PortalOrderSummary } from "@fieldops/shared";
-import { Link } from "react-router";
+import { CircleCheck } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Link, useLocation } from "react-router";
 import { formatDay } from "@/features/machines/format";
 import { PageHeader } from "@/shared/ui/page";
 import { usePortalOrders } from "./api";
 import { PortalStatusBadge } from "./portal-status-badge";
 import { LoadError, Loading, Message, Pagination } from "./portal-ui";
+import type { RequestSentState } from "./service-request-sheet";
 import { usePageParam } from "./use-page-param";
 
 /** /portal/orders: the customer's orders, most recently updated first. */
 export function PortalOrdersPage() {
   const [page, setPage] = usePageParam();
   const orders = usePortalOrders(page);
+  const sent = (useLocation().state as RequestSentState | null)?.sent;
 
   return (
     <>
       <PageHeader title="My orders" />
+      {sent ? <RequestSent number={sent} /> : null}
       {orders.isPending ? (
         <Loading label="Loading orders…" className="h-20 w-full sm:col-span-2" />
       ) : orders.isError ? (
@@ -35,6 +40,25 @@ export function PortalOrdersPage() {
         </div>
       )}
     </>
+  );
+}
+
+/** After "Send request": focus moves here, so screen readers hear it too. */
+function RequestSent({ number }: { number: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      className="mb-4 flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <p>
+        <span className="font-medium">Request sent.</span> {number} is first in your orders. Your
+        service company will plan it.
+      </p>
+    </div>
   );
 }
 
