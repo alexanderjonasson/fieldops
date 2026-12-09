@@ -10,7 +10,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 
 | Milestone        | Goal                                                           | Status                                             |
 | ---------------- | -------------------------------------------------------------- | -------------------------------------------------- |
-| M0 Team ready    | Repo, tooling, CI, database, ADRs, wireframes, auth spike      | Done except the project board views (FO-001)       |
+| M0 Team ready    | Repo, tooling, CI, database, ADRs, wireframes, auth spike      | ✅ Done (11 of 11)                                 |
 | M1 Live          | Sign-up, customers, work order list, deployed demo             | ✅ Done (12 of 12)                                 |
 | M2 Full workflow | Machines, assignment, status machine, members, first E2E       | 13 of 18 done; the customer portal is what remains |
 | M3 MVP complete  | Checklists, time entries, technician view, customer portal     | 5 of 9 done                                        |
@@ -31,7 +31,8 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
   - accessibility pass with axe in CI;
   - Lighthouse 100, code splitting and an API timing script;
   - seed data with 1 000 orders (FO-054, FO-056, FO-058, FO-060, FO-061).
-- **Bug bash** (FO-064): FO-067, FO-068 and FO-070 are fixed.
+- **Project board** with the views Board, Sprint table, By assignee and Roadmap (FO-001).
+- **Bug bash** (FO-064): FO-067, FO-068 and FO-070 are fixed. A second round on invitations found FO-071 and FO-072.
 
 ## In review
 
@@ -42,6 +43,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 | #125 | A machine's install date cannot be in the future (FO-069)                  |
 | #126 | README with live link, screenshots, architecture and owners (FO-062)       |
 | #127 | E2E chain: dispatch → technician → completed (FO-053, first part)          |
+| #131 | "Sign out and continue" on the accept page shows the sign-up form (FO-072) |
 
 ## Next up
 
@@ -50,7 +52,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 - **Members:** change a member's role or remove a member, with a guard for the last owner (FO-057).
 - **Vercel preview deployments** in MSW mode (FO-048).
 - **Docs and release:** case study, ARCHITECTURE.md and API docs (FO-063), then the v1.0.0 release (FO-066).
-- **Project board views** in GitHub (FO-001), done by hand in the GitHub UI.
+- **Several organizations per user** (FO-071): decide whether a user may belong to more than one organization, then either refuse the second one or add an organization switcher.
 
 ## Known shortcuts
 
