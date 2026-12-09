@@ -9,6 +9,7 @@ const statusForCode: Record<ErrorCode, number> = {
   INVALID_TRANSITION: 409,
   INVITATION_UNAVAILABLE: 410,
   RATE_LIMITED: 429,
+  LAST_OWNER: 409,
   INTERNAL: 500,
 };
 
