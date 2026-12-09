@@ -1,4 +1,4 @@
-import type { Invitation, Member } from "@fieldops/shared";
+import type { Invitation, Member, Role, StaffRole } from "@fieldops/shared";
 import { Copy, UserPlus } from "lucide-react";
 import { Suspense, useState, type ReactNode } from "react";
 import { Link, Outlet, useSearchParams } from "react-router";
@@ -15,10 +15,21 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay } from "@/features/machines/format";
+import { useMe } from "@/features/session/use-me";
+import { ApiError } from "@/shared/api/api-error";
+import { focusAfterClose } from "@/shared/ui/focus-after-close";
 import { PageHeader } from "@/shared/ui/page";
-import { invitationLink, useInvitations, useMembers, useRevokeInvitation } from "./api";
+import {
+  invitationLink,
+  useInvitations,
+  useMembers,
+  useRemoveMember,
+  useRevokeInvitation,
+  useUpdateMemberRole,
+} from "./api";
 import { useCopy } from "./use-copy";
 
 /**
@@ -67,6 +78,7 @@ function MemberList({
   inviteButton: ReactNode;
   onPage: (page: number) => void;
 }) {
+  const { data: me } = useMe();
   if (members.isPending) {
     return (
       <div aria-busy="true" className="space-y-2">
@@ -89,13 +101,14 @@ function MemberList({
   }
 
   const { items, page, pageSize, total } = members.data;
+  const viewer = me ? { userId: me.user.id, role: me.role } : null;
   const first = (page - 1) * pageSize + 1;
   const last = first + items.length - 1;
 
   return (
     <div aria-busy={members.isFetching} className={members.isPlaceholderData ? "opacity-60" : ""}>
-      <MemberTable members={items} />
-      <MemberCards members={items} />
+      <MemberTable members={items} viewer={viewer} />
+      <MemberCards members={items} viewer={viewer} />
 
       {total === 1 ? (
         <Message title="Invite your first colleague">
@@ -134,9 +147,112 @@ function Message({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// shortcut: roles are read-only and there is no Remove yet, both come in FO-057
+type Viewer = { userId: string; role: Role } | null;
+
+const staffRoles: StaffRole[] = ["owner", "admin", "dispatcher", "technician"];
+
+/**
+ * What the signed-in owner or admin may do with a member (same rules as the API, FO-057):
+ * only owners change or remove owners, a customer user keeps their role, and your own role
+ * and membership are not changed from here.
+ */
+const permissionsFor = (viewer: Viewer, member: Member) => {
+  const self = viewer?.userId === member.userId;
+  const mayTouch = viewer !== null && (member.role !== "owner" || viewer.role === "owner");
+  return {
+    changeRole: mayTouch && !self && member.role !== "customer",
+    remove: mayTouch && !self,
+    roles: staffRoles.filter((role) => role !== "owner" || viewer?.role === "owner"),
+  };
+};
+
+const failureMessage = (error: unknown, action: string) =>
+  error instanceof ApiError && error.code === "LAST_OWNER"
+    ? "An organization needs at least one owner. Make someone else an owner first."
+    : `${action} Please try again.`;
+
+/** The role as a select when the viewer may change it, else as text. */
+function RoleControl({ member, viewer }: { member: Member; viewer: Viewer }) {
+  const update = useUpdateMemberRole(member.id);
+  const allowed = permissionsFor(viewer, member);
+  const self = viewer?.userId === member.userId;
+  if (!allowed.changeRole) {
+    return (
+      <span>
+        {roleLabel[member.role]}
+        {self ? " (you)" : ""}
+      </span>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      <NativeSelect
+        aria-label={`Role for ${member.name}`}
+        value={update.isPending ? update.variables : member.role}
+        disabled={update.isPending}
+        onChange={(event) => update.mutate(event.target.value as StaffRole)}
+      >
+        {allowed.roles.map((role) => (
+          <NativeSelectOption key={role} value={role}>
+            {roleLabel[role]}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      {update.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {failureMessage(update.error, "The role could not be changed.")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Remove, after asking. The person keeps their account and can be invited again. */
+function RemoveMember({ member, viewer }: { member: Member; viewer: Viewer }) {
+  const remove = useRemoveMember();
+  if (!permissionsFor(viewer, member).remove) return null;
+  return (
+    <div className="space-y-1">
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button variant="outline" size="sm" disabled={remove.isPending}>
+            Remove <span className="sr-only">{member.name}</span>
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {member.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They are signed out and lose access to the organization. Their work orders and history
+              stay. You can invite them again later.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                remove.mutate(member.id, {
+                  // The row is gone: focus the page's Invite button instead of losing focus.
+                  onSuccess: () => focusAfterClose('a[href="/members/invite"]'),
+                })
+              }
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {remove.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {failureMessage(remove.error, `${member.name} could not be removed.`)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** From 768 px. Below that the same rows are cards. */
-function MemberTable({ members }: { members: Member[] }) {
+function MemberTable({ members, viewer }: { members: Member[]; viewer: Viewer }) {
   return (
     <div className="hidden overflow-x-auto rounded-lg border md:block">
       <table className="w-full text-sm">
@@ -152,6 +268,9 @@ function MemberTable({ members }: { members: Member[] }) {
             <th scope="col" className="px-4 py-2 font-medium">
               Customer
             </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -161,8 +280,13 @@ function MemberTable({ members }: { members: Member[] }) {
                 <p className="font-medium">{member.name}</p>
                 <p className="text-muted-foreground">{member.email}</p>
               </td>
-              <td className="px-4 py-3">{roleLabel[member.role]}</td>
+              <td className="px-4 py-3">
+                <RoleControl member={member} viewer={viewer} />
+              </td>
               <td className="px-4 py-3">{member.customer?.name ?? "–"}</td>
+              <td className="px-4 py-3 text-right">
+                <RemoveMember member={member} viewer={viewer} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -171,17 +295,20 @@ function MemberTable({ members }: { members: Member[] }) {
   );
 }
 
-function MemberCards({ members }: { members: Member[] }) {
+function MemberCards({ members, viewer }: { members: Member[]; viewer: Viewer }) {
   return (
     <ul className="space-y-2 md:hidden">
       {members.map((member) => (
         <li key={member.id} className="rounded-lg border p-4">
           <p className="font-medium">{member.name}</p>
           <p className="text-sm break-all text-muted-foreground">{member.email}</p>
-          <p className="mt-1 text-sm">
-            {roleLabel[member.role]}
-            {member.customer ? ` · ${member.customer.name}` : ""}
-          </p>
+          <div className="mt-2 flex flex-wrap items-start justify-between gap-2 text-sm">
+            <div>
+              <RoleControl member={member} viewer={viewer} />
+              {member.customer ? <p className="mt-1">{member.customer.name}</p> : null}
+            </div>
+            <RemoveMember member={member} viewer={viewer} />
+          </div>
         </li>
       ))}
     </ul>

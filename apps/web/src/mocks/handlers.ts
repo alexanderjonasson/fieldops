@@ -35,6 +35,7 @@ import {
   customerListQuerySchema,
   demoSwitchInputSchema,
   memberListQuerySchema,
+  updateMemberInputSchema,
   portalMachineListQuerySchema,
   portalOrderListQuerySchema,
   toPortalStatus,
@@ -610,6 +611,40 @@ export const handlers = [
       .filter((member) => !query.role || member.role === query.role)
       .sort((a, b) => a.name.localeCompare(b.name));
     return HttpResponse.json(page(matches, query.page, query.pageSize));
+  }),
+
+  // Changing and removing members (FO-057): the API's rules on the data. The owner-only rules
+  // are left to the page, which offers only what the signed-in role may do.
+  http.patch("*/api/v1/members/:id", async ({ params, request }) => {
+    const member = members.find((m) => m.id === params.id);
+    if (!member) return problem(404, "Member not found", "NOT_FOUND");
+    const parsed = updateMemberInputSchema.safeParse(await request.json());
+    if (!parsed.success) return validationFailed(toFieldErrors(parsed.error.issues));
+    if (member.role === "customer") {
+      return validationFailed([
+        { path: "role", message: "A customer user keeps the customer role." },
+      ]);
+    }
+    const owners = members.filter((m) => m.role === "owner").length;
+    if (member.role === "owner" && parsed.data.role !== "owner" && owners <= 1) {
+      return problem(409, "An organization needs at least one owner", "LAST_OWNER");
+    }
+    member.role = parsed.data.role;
+    return HttpResponse.json(member);
+  }),
+
+  http.delete("*/api/v1/members/:id", ({ params }) => {
+    const index = members.findIndex((m) => m.id === params.id);
+    const member = members[index];
+    if (!member) return problem(404, "Member not found", "NOT_FOUND");
+    if (member.role === "owner" && members.filter((m) => m.role === "owner").length <= 1) {
+      return problem(409, "An organization needs at least one owner", "LAST_OWNER");
+    }
+    if (member.userId === mockMe().user.id) {
+      return problem(403, "Not allowed", "FORBIDDEN");
+    }
+    members.splice(index, 1);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // Invitations (FO-036): same rules as the API.

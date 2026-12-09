@@ -1,7 +1,13 @@
-import type { CreateInvitationInput, InvitationSignUpInput, MeResponse } from "@fieldops/shared";
+import type {
+  CreateInvitationInput,
+  InvitationSignUpInput,
+  MeResponse,
+  StaffRole,
+} from "@fieldops/shared";
 import {
   invitationPreviewSchema,
   invitationSchema,
+  memberSchema,
   meResponseSchema,
   paginatedInvitationsSchema,
   paginatedMembersSchema,
@@ -30,6 +36,38 @@ export const useInvitations = () =>
       apiClient("/invitations?pageSize=100", { schema: paginatedInvitationsSchema, signal }),
     select: (data) => data.items,
   });
+
+/** After a role change or removal: the list, the assign dialog, and /me if it was our own row. */
+const useRefreshMembers = () => {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: membersQueryKey }),
+      queryClient.invalidateQueries({ queryKey: meQueryKey }),
+    ]);
+};
+
+export const useUpdateMemberRole = (id: string) => {
+  const refresh = useRefreshMembers();
+  return useMutation({
+    mutationFn: (role: StaffRole) =>
+      apiClient(`/members/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: { role },
+        schema: memberSchema,
+      }),
+    onSettled: refresh,
+  });
+};
+
+export const useRemoveMember = () => {
+  const refresh = useRefreshMembers();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient(`/members/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    onSettled: refresh,
+  });
+};
 
 export const useCreateInvitation = () => {
   const queryClient = useQueryClient();

@@ -308,3 +308,97 @@ describe("accept page", () => {
     expect(await screen.findByRole("heading", { name: "Invitation not found" })).toBeDefined();
   });
 });
+
+describe("changing and removing members", () => {
+  const table = async () => within(await screen.findByRole("table", { name: "Members" }));
+  const rowOf = async (name: string) =>
+    // The name, not the hidden "Remove <name>" text in the button.
+    within((await (await table()).findByText(name, { selector: "p" })).closest("tr")!);
+
+  it("changes a member's role", async () => {
+    signedInAs("owner");
+    renderAt("/members");
+
+    const row = await rowOf("Ali K.");
+    await userEvent.selectOptions(row.getByLabelText("Role for Ali K."), "dispatcher");
+
+    await waitFor(() =>
+      expect(row.getByLabelText<HTMLSelectElement>("Role for Ali K.").value).toBe("dispatcher"),
+    );
+    expect(row.getByLabelText<HTMLSelectElement>("Role for Ali K.").disabled).toBe(false);
+  });
+
+  it("explains that the last owner must stay an owner", async () => {
+    signedInAs("owner");
+    renderAt("/members");
+
+    const row = await rowOf("Eva N.");
+    await userEvent.selectOptions(row.getByLabelText("Role for Eva N."), "admin");
+
+    expect((await row.findByRole("alert")).textContent).toBe(
+      "An organization needs at least one owner. Make someone else an owner first.",
+    );
+    await waitFor(() =>
+      expect(row.getByLabelText<HTMLSelectElement>("Role for Eva N.").value).toBe("owner"),
+    );
+  });
+
+  it("removes a member after asking", async () => {
+    signedInAs("owner");
+    renderAt("/members");
+
+    const row = await rowOf("Sara L.");
+    await userEvent.click(row.getByRole("button", { name: "Remove Sara L." }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Remove Sara L.?" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Remove" }));
+
+    await waitFor(async () =>
+      expect((await table()).queryByText("Sara L.", { selector: "p" })).toBeNull(),
+    );
+  });
+
+  it("does not let the last owner be removed", async () => {
+    signedInAs("owner");
+    renderAt("/members");
+
+    const row = await rowOf("Eva N.");
+    await userEvent.click(row.getByRole("button", { name: "Remove Eva N." }));
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }),
+    );
+
+    expect((await row.findByRole("alert")).textContent).toMatch(/at least one owner/);
+    expect((await table()).getByText("Eva N.", { selector: "p" })).toBeDefined();
+  });
+
+  it("lets an admin manage staff, but not owners or the owner role", async () => {
+    signedInAs("admin");
+    renderAt("/members");
+
+    const eva = await rowOf("Eva N.");
+    expect(eva.queryByRole("combobox")).toBeNull();
+    expect(eva.queryByRole("button", { name: /Remove/ })).toBeNull();
+
+    const ali = await rowOf("Ali K.");
+    const options = within(ali.getByLabelText("Role for Ali K.")).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Admin",
+      "Dispatcher",
+      "Technician",
+    ]);
+  });
+
+  it("shows your own row and customer users without a role select", async () => {
+    signedInAs("owner");
+    renderAt("/members");
+
+    const own = await rowOf(me.user.name);
+    expect(own.queryByRole("combobox")).toBeNull();
+    expect(own.queryByRole("button", { name: /Remove/ })).toBeNull();
+    expect(own.getByText(/\(you\)$/)).toBeDefined();
+
+    const jonas = await rowOf("Jonas B.");
+    expect(jonas.queryByRole("combobox")).toBeNull();
+    expect(jonas.getByRole("button", { name: "Remove Jonas B." })).toBeDefined();
+  });
+});
