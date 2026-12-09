@@ -10,6 +10,7 @@ import { requestLogger } from "./middleware/request-logger";
 import { authRouter } from "./modules/auth/routes";
 import { checklistRouter } from "./modules/checklist/routes";
 import { customersRouter } from "./modules/customers/routes";
+import { demoRouter } from "./modules/demo/routes";
 import { machinesRouter } from "./modules/machines/routes";
 import { invitationsRouter } from "./modules/invitations/routes";
 import { membersRouter } from "./modules/members/routes";
@@ -49,6 +50,7 @@ app.use("/api/v1", workOrdersRouter);
 app.use("/api/v1", checklistRouter);
 app.use("/api/v1", timeEntriesRouter);
 app.use("/api/v1", portalRouter);
+app.use("/api/v1", demoRouter);
 
 // Last: unknown API paths, then every error becomes problem+json (ADR-008).
 app.use("/api", notFoundHandler);
