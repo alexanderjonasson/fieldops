@@ -69,11 +69,19 @@ export function StartRedirect() {
 /**
  * Shows the page only to the given roles. Others get "Page not found", like the API's
  * 404 for out-of-scope resources (ADR-008). The API is still the real guard.
+ *
+ * In a demo organization the visitor switches roles, and Back then leads to the previous
+ * role's pages: there they go to the start page of the role they have now (FO-077).
  */
 export function RequireRole({ roles, children }: { roles: readonly Role[]; children: ReactNode }) {
   const { data } = useMe();
   if (!data) return null;
-  return roles.includes(data.role) ? children : <NotFound />;
+  if (roles.includes(data.role)) return children;
+  return data.organization.isDemo ? (
+    <Navigate to={startPathForRole(data.role)} replace />
+  ) : (
+    <NotFound />
+  );
 }
 
 export function NotFound() {

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "@/app/routes";
 import { demoMe } from "@/mocks/data";
 import { handlers } from "@/mocks/handlers";
@@ -101,6 +101,30 @@ describe("demo bar", () => {
     renderAt("/orders");
     await screen.findByRole("heading", { level: 1, name: "Work orders" });
     expect(screen.queryByRole("button", { name: /Demo: viewing as/ })).toBeNull();
+  });
+
+  it("sends a demo visitor on another role's page to their own start page (FO-077)", async () => {
+    server.use(http.get("*/api/v1/me", () => HttpResponse.json(demoMe("customer"))));
+    const router = renderAt("/orders/wo-1");
+
+    await screen.findByRole("button", { name: "Demo: viewing as Customer" });
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/portal"));
+    expect(screen.queryByRole("heading", { name: "Page not found" })).toBeNull();
+  });
+
+  it("still says Page not found outside a demo organization (ADR-008)", async () => {
+    server.use(
+      http.get("*/api/v1/me", () =>
+        HttpResponse.json({
+          ...demoMe("customer"),
+          organization: { ...demoMe("customer").organization, isDemo: false },
+        }),
+      ),
+    );
+    const router = renderAt("/orders/wo-1");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeDefined();
+    expect(router.state.location.pathname).toBe("/orders/wo-1");
   });
 
   it("offers the three demo roles with the current one checked", async () => {
