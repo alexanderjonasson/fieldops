@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -47,6 +47,26 @@ describe("create work order", () => {
       priority: "URGENT",
     });
     server.events.removeAllListeners();
+  });
+
+  it("warns about a time that has passed, but still creates the order (FO-076)", async () => {
+    renderAt("/orders/new");
+    await userEvent.selectOptions(await customerSelect(), "Lund Café");
+    await userEvent.type(screen.getByLabelText("Title"), "Visit last week");
+    const scheduled = screen.getByLabelText("Scheduled for (optional)");
+    const warning =
+      "This time has already passed. You can still save it, for example for a visit that already happened.";
+
+    fireEvent.change(scheduled, { target: { value: "2999-01-01T09:00" } });
+    expect(screen.queryByText(warning)).toBeNull();
+
+    fireEvent.change(scheduled, { target: { value: "2020-01-01T09:00" } });
+    const hint = screen.getByText(warning);
+    expect(scheduled.getAttribute("aria-describedby")).toBe(hint.id);
+    expect(scheduled.getAttribute("aria-invalid")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Create work order" }));
+    expect(await screen.findByRole("table", { name: "Work orders" })).toBeDefined();
   });
 
   it("shows field errors from the API next to the field", async () => {
