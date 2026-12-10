@@ -30,6 +30,17 @@ describe("my orders", () => {
     );
   });
 
+  it("shows where and when on the card (FO-075)", async () => {
+    signInAsTechnician("u-sara", "Sara L.");
+    renderAt("/my-orders");
+
+    const [card] = await cards();
+    expect(within(card!).getByText("Kyrkgatan 5, Lund")).toBeDefined();
+    const time = card!.querySelector("time");
+    expect(time?.getAttribute("datetime")).toBe("2026-12-09T08:00:00.000Z");
+    expect(time?.parentElement?.textContent).toMatch(/^Scheduled Dec 9, 2026/);
+  });
+
   it("starts work on an assigned order from the list", async () => {
     signInAsTechnician("u-sara", "Sara L.");
     renderAt("/my-orders");
