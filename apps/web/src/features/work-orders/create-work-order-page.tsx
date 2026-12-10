@@ -51,6 +51,8 @@ export function CreateWorkOrderPage() {
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldErrors<CreateWorkOrderInput>>({});
   const [formError, setFormError] = useState<string>();
+  // A time that has passed is allowed, e.g. to record a visit afterwards, but say so (FO-076).
+  const [scheduledInPast, setScheduledInPast] = useState(false);
 
   const showErrors = (next: FieldErrors<CreateWorkOrderInput>) => {
     setErrors(next);
@@ -191,6 +193,15 @@ export function CreateWorkOrderPage() {
             type="datetime-local"
             label="Scheduled for (optional)"
             error={errors.scheduledFor}
+            hint={
+              scheduledInPast
+                ? "This time has already passed. You can still save it, for example for a visit that already happened."
+                : undefined
+            }
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setScheduledInPast(value !== "" && new Date(value).getTime() < Date.now());
+            }}
           />
         </div>
 
