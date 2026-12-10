@@ -8,7 +8,7 @@ const order = (id: string, patch: Partial<WorkOrderSummary>): WorkOrderSummary =
   title: id,
   status: "ASSIGNED",
   priority: "NORMAL",
-  customer: { id: "c-1", name: "Nordic Bakery" },
+  customer: { id: "c-1", name: "Nordic Bakery", address: null },
   machine: null,
   assignee: null,
   scheduledFor: null,

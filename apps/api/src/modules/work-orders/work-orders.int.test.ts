@@ -135,6 +135,30 @@ describe("POST /api/v1/work-orders", () => {
 });
 
 describe("GET /api/v1/work-orders", () => {
+  it("includes the customer's address in the list and the detail (FO-075)", async () => {
+    const owner = await signUpOwner();
+    const response = await owner.agent
+      .post("/api/v1/customers")
+      .send({ name: "Nordic Bakery", address: "Storgatan 1, Lund" })
+      .expect(201);
+    const bakery = customerSchema.parse(response.body);
+    const gym = await createCustomer(owner, "Lakeside Gym");
+    const order = await createOrder(owner, { customerId: bakery.id, title: "Oven not heating" });
+    await createOrder(owner, { customerId: gym.id, title: "Treadmill noise" });
+
+    expect(order.customer).toEqual({
+      id: bakery.id,
+      name: "Nordic Bakery",
+      address: "Storgatan 1, Lund",
+    });
+    const detail = await owner.agent.get(`/api/v1/work-orders/${order.id}`).expect(200);
+    expect(workOrderSchema.parse(detail.body).customer.address).toBe("Storgatan 1, Lund");
+    expect((await listOrders(owner)).items.map((item) => item.customer.address)).toEqual([
+      null,
+      "Storgatan 1, Lund",
+    ]);
+  });
+
   it("lists newest first, filters, searches and pages", async () => {
     const owner = await signUpOwner();
     const bakery = await createCustomer(owner, "Nordic Bakery");
