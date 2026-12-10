@@ -27,6 +27,7 @@ import { statusLabel } from "@/shared/ui/status-label";
 import { useChecklist, useTransitionWorkOrder, useWorkOrder, useWorkOrderEvents } from "./api";
 import { AssignDialog } from "./assign-dialog";
 import { ChecklistSection } from "./checklist-section";
+import { formatDateTime } from "./format-date-time";
 import { TimeSection } from "./time-section";
 import { VersionConflictDialog } from "./version-conflict-dialog";
 
@@ -49,9 +50,6 @@ const lockedForTime = new Set<WorkOrder["status"]>(["INVOICED", "CANCELLED"]);
 const closedStatuses = new Set<WorkOrder["status"]>(["COMPLETED", "INVOICED", "CANCELLED"]);
 
 const isStaff = (role: string) => (staff as readonly string[]).includes(role);
-
-const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-const formatDate = (iso: string) => dateTime.format(new Date(iso));
 
 const priorityLabel = { LOW: "Low", NORMAL: "Normal", HIGH: "High", URGENT: "Urgent" } as const;
 
@@ -175,7 +173,7 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
         </div>
         <p className="text-sm text-muted-foreground">
           {order.source === "CUSTOMER" ? "Requested in the portal" : "Created"}{" "}
-          {formatDate(order.createdAt)}
+          {formatDateTime(order.createdAt)}
         </p>
 
         {transition.error ? <TransitionError error={transition.error} /> : null}
@@ -215,11 +213,16 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
               Details
             </h2>
             <dl className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-              <Detail term="Customer">{order.customer.name}</Detail>
+              <Detail term="Customer">
+                {order.customer.name}
+                {order.customer.address ? (
+                  <span className="block text-muted-foreground">{order.customer.address}</span>
+                ) : null}
+              </Detail>
               <Detail term="Machine">{order.machine?.name ?? "None"}</Detail>
               <Detail term="Priority">{priorityLabel[order.priority]}</Detail>
               <Detail term="Scheduled">
-                {order.scheduledFor ? formatDate(order.scheduledFor) : "Not scheduled"}
+                {order.scheduledFor ? formatDateTime(order.scheduledFor) : "Not scheduled"}
               </Detail>
               <Detail term="Assignee">
                 <span className="flex flex-wrap items-center gap-3">
@@ -327,7 +330,7 @@ function Timeline({ orderId }: { orderId: string }) {
           {events.data.map((event) => (
             <li key={event.id} className="grid gap-0.5 border-l-2 pl-3">
               <span className="text-sm text-muted-foreground">
-                <time dateTime={event.createdAt}>{formatDate(event.createdAt)}</time> ·{" "}
+                <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time> ·{" "}
                 {event.actor.name}
               </span>
               <span>{describe(event)}</span>

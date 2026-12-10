@@ -23,6 +23,7 @@ describe("work order detail", () => {
 
     await heading("WO-1004 · Pump leaking oil");
     expect(screen.getByText("New")).toBeDefined();
+    expect(screen.getByText("Storgatan 1, Lund")).toBeDefined();
     expect(screen.getByRole("button", { name: "Assign" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Cancel order" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Start work" })).toBeNull();

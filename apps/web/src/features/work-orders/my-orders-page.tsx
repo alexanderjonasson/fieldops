@@ -11,6 +11,7 @@ import { StatusBadge } from "@/shared/ui/status-badge";
 import { isVersionConflict } from "@/shared/api/api-error";
 import { useTransitionWorkOrder, useWorkOrders, workOrderQueryOptions } from "./api";
 import { type MyOrdersTab, myOrdersFor } from "./my-orders";
+import { formatDateTime } from "./format-date-time";
 import { VersionConflictDialog } from "./version-conflict-dialog";
 
 // shortcut: the technician's first 100 orders, sorted in the browser; add server-side sort when lists grow
@@ -98,6 +99,13 @@ function OrderCard({ order }: { order: WorkOrderSummary }) {
       <p className="text-sm text-muted-foreground">
         {order.machine ? `${order.customer.name} · ${order.machine.name}` : order.customer.name}
       </p>
+      {/* Where to go and when, from docs/design/my-orders.svg (FO-075). */}
+      {order.customer.address ? <p className="text-sm">{order.customer.address}</p> : null}
+      {order.scheduledFor ? (
+        <p className="text-sm text-muted-foreground">
+          Scheduled <time dateTime={order.scheduledFor}>{formatDateTime(order.scheduledFor)}</time>
+        </p>
+      ) : null}
       {order.status === "ASSIGNED" ? <StartWorkButton order={order} /> : null}
     </article>
   );
