@@ -49,7 +49,7 @@ export type NewWorkOrder = {
 };
 
 const summaryInclude = {
-  customer: { select: { id: true, name: true } },
+  customer: { select: { id: true, name: true, address: true } },
   machine: { select: { id: true, name: true } },
   assignee: { select: { id: true, name: true } },
 } satisfies Prisma.WorkOrderInclude;

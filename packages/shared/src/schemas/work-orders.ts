@@ -29,7 +29,8 @@ export const workOrderSummarySchema = z.object({
   title: z.string(),
   status: workOrderStatusSchema,
   priority: workOrderPrioritySchema,
-  customer: ref,
+  /** With the address from the customer record, so a technician knows where to go (FO-075). */
+  customer: ref.extend({ address: z.string().nullable() }),
   machine: ref.nullable(),
   assignee: ref.nullable(),
   scheduledFor: isoDateTimeSchema.nullable(),
