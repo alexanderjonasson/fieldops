@@ -17,8 +17,9 @@ import { switchDemoRole } from "./demo-api";
 export function DemoBar({ me }: { me: MeResponse }) {
   const switchRole = useMutation({
     mutationFn: switchDemoRole,
-    // A full page load drops the previous role's cached data.
-    onSuccess: (next) => window.location.assign(startPathForRole(next.role)),
+    // A full page load drops the previous role's cached data. It replaces the page the role
+    // switch started from, so Back does not return to it as the new role (FO-077).
+    onSuccess: (next) => window.location.replace(startPathForRole(next.role)),
   });
 
   if (!me.organization.isDemo) return null;
