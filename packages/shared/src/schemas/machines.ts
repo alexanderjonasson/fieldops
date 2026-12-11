@@ -22,6 +22,10 @@ export const machineSchema = z.object({
   /** Plain date, no time zone: "2022-03-15". */
   installedOn: z.iso.date().nullable(),
   notes: z.string().nullable(),
+  /** Engine hours on the meter, as last read. */
+  hourMeter: z.number().int().nullable(),
+  /** The meter reading at which the next service is due, e.g. 2500. */
+  nextServiceHours: z.number().int().nullable(),
   /** When the latest COMPLETED or INVOICED work order on this machine was completed. */
   lastServiceAt: isoDateTimeSchema.nullable(),
   archivedAt: isoDateTimeSchema.nullable(),
@@ -53,6 +57,15 @@ const optionalDate = z
   )
   .optional();
 
+const maxHours = 1_000_000;
+/** Whole hours as typed in the form; "" clears the field. */
+const optionalHours = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || /^\d+$/.test(value), "Enter whole hours, e.g. 2500")
+  .refine((value) => value === "" || Number(value) <= maxHours, "Must be at most 1 000 000 h")
+  .optional();
+
 export const createMachineInputSchema = z.object({
   customerId: idSchema,
   name: z.string().trim().min(1, "Name is required").max(200),
@@ -61,6 +74,8 @@ export const createMachineInputSchema = z.object({
   location: optionalText(200),
   installedOn: optionalDate,
   notes: optionalText(2000),
+  hourMeter: optionalHours,
+  nextServiceHours: optionalHours,
 });
 export type CreateMachineInput = z.infer<typeof createMachineInputSchema>;
 

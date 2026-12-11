@@ -10,6 +10,18 @@ const issueAt = (result: { error?: { issues: { path: PropertyKey[]; message: str
   result.error?.issues.map(({ path, message }) => ({ path: path.join("."), message }));
 
 describe("machine inputs", () => {
+  it('takes hours as whole numbers, and "" to clear them', () => {
+    expect(updateMachineInputSchema.parse({ hourMeter: " 2460 ", nextServiceHours: "" })).toEqual({
+      hourMeter: "2460",
+      nextServiceHours: "",
+    });
+    for (const hourMeter of ["12.5", "-3", "abc", "1000001"]) {
+      expect(issueAt(updateMachineInputSchema.safeParse({ hourMeter }))?.[0]?.path).toBe(
+        "hourMeter",
+      );
+    }
+  });
+
   it("needs a customer and a name, and trims text", () => {
     expect(
       createMachineInputSchema.parse({ customerId: "c1", name: "  Oven 2 ", model: " iCombi " }),
@@ -88,6 +100,8 @@ describe("machine response", () => {
         location: null,
         installedOn: null,
         notes: null,
+        hourMeter: null,
+        nextServiceHours: null,
         lastServiceAt: null,
         archivedAt: null,
         createdAt: "2026-12-08T10:00:00.000Z",
