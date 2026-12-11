@@ -39,6 +39,7 @@ model User {
   checkedItems       ChecklistItem[]  @relation("ChecklistItemDoneBy")
   timeEntries        TimeEntry[]
   customerAccess     CustomerAccess[]
+  photos             Photo[]
 
   @@map("users")
 }
@@ -116,6 +117,7 @@ model Organization {
   checklistItems  ChecklistItem[]
   timeEntries     TimeEntry[]
   customerAccess  CustomerAccess[]
+  photos          Photo[]
   counter         OrgCounter?
   demo            DemoOrganization?
 
@@ -207,6 +209,7 @@ model Machine {
   // but deleting the organization still cascades.
   customer     Customer     @relation(fields: [customerId], references: [id], onDelete: NoAction)
   workOrders   WorkOrder[]
+  photos       Photo[]
 
   @@unique([organizationId, serialNumber])
   @@index([organizationId, name])
@@ -266,6 +269,7 @@ model WorkOrder {
   events       WorkOrderEvent[]
   checklist    ChecklistItem[]
   timeEntries  TimeEntry[]
+  photos       Photo[]
 
   @@unique([organizationId, number])
   @@index([organizationId, createdAt])
@@ -399,4 +403,26 @@ model InvitationCustomer {
 
   @@index([customerId])
   @@map("invitation_customers")
+}
+
+// A photo of a work order or a machine: exactly one of the two is set (checked in the service).
+// shortcut: the image bytes live in Postgres, which is fine for a few thousand shrunken photos; move them to object storage (S3/R2) when that grows
+model Photo {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  workOrderId    String?  @map("work_order_id")
+  machineId      String?  @map("machine_id")
+  uploadedById   String?  @map("uploaded_by_id")
+  contentType    String   @map("content_type")
+  data           Bytes
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workOrder    WorkOrder?   @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  machine      Machine?     @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  uploadedBy   User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([workOrderId, createdAt])
+  @@index([machineId, createdAt])
+  @@map("photos")
 }
