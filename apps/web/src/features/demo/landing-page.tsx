@@ -1,11 +1,13 @@
 import type { DemoRole } from "@fieldops/shared";
-import { Loader2 } from "lucide-react";
+import { ArrowDown, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/features/auth/form-alert";
 import { cn } from "@/lib/utils";
 import { Brand } from "@/shared/ui/brand";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
+import { useDarkMode } from "@/shared/ui/use-dark-mode";
 import { demoFailureMessage, useStartDemo } from "./demo-api";
 
 const demoRoles: { role: DemoRole; place: string; title: string; text: string }[] = [
@@ -29,10 +31,75 @@ const demoRoles: { role: DemoRole; place: string; title: string; text: string }[
   },
 ];
 
-/** Public start page at / for visitors without a session (docs/design/landing.svg). */
-export function LandingPage() {
-  const demo = useStartDemo();
+type ShotProps = {
+  name: "order" | "list" | "phone" | "portal";
+  width: number;
+  height: number;
+  alt: string;
+  /** The intro's picture is on screen at once: load it first instead of lazily. */
+  priority?: boolean;
+};
 
+const steps: { place: string; title: string; text: string; facts: string[]; shot: ShotProps }[] = [
+  {
+    place: "At the desk",
+    title: "The call comes in",
+    text: "A contractor calls about a drill rig that loses pressure. The dispatcher creates the order for that customer and machine, sets the priority and puts it on a technician's day.",
+    facts: ["Every order in one list, filtered by status", "Urgent jobs flagged in the list"],
+    shot: {
+      name: "list",
+      width: 1280,
+      height: 800,
+      alt: "The work order list with statuses, customers, machines and technicians",
+    },
+  },
+  {
+    place: "On site",
+    title: "The technician works from the phone",
+    text: "At the machine, the technician opens the order, works through the checklist, adds photos of the fault and the finished job, and logs the hours. No paper to type in afterwards.",
+    facts: [
+      "The customer's address and the machine on the order",
+      "The order can't close with checklist items left",
+    ],
+    shot: {
+      name: "phone",
+      width: 390,
+      height: 720,
+      alt: "A technician's active orders on a phone",
+    },
+  },
+  {
+    place: "At the contractor",
+    title: "The customer follows along",
+    text: "The customer sees their own machines and every order on them in a portal, and reports the next fault with photos, without calling the office.",
+    facts: ["Only their own machines and orders", "Service requests land as new orders"],
+    shot: {
+      name: "portal",
+      width: 1280,
+      height: 600,
+      alt: "The customer portal with the customer's orders and their status",
+    },
+  },
+];
+
+const machineFacts: [string, string][] = [
+  [
+    "Hour meters",
+    'Each machine keeps its meter reading. Within 50 hours of the next service it is flagged "Service due".',
+  ],
+  ["Service history", "Every order on a machine, with hours, checklist and who did the work."],
+  [
+    "Photos",
+    "Of the fault, the rating plate and the finished job, on the order and on the machine.",
+  ],
+  [
+    "Roles",
+    "Office, technicians and customers each see what their job needs, and nothing of other companies.",
+  ],
+];
+
+/** Public start page at / for visitors without a session. */
+export function LandingPage() {
   return (
     <div className="min-h-svh bg-background">
       <header className="border-b bg-card">
@@ -53,68 +120,10 @@ export function LandingPage() {
       </header>
 
       <main id="main">
-        <div className="bg-primary-foreground text-white">
-          <div className="mx-auto max-w-7xl px-4 pt-12 pb-10 md:pt-16">
-            <p className="font-mono text-xs tracking-wide text-white/60 uppercase">
-              Dispatch board · today
-            </p>
-            <h1 className="mt-3 max-w-2xl text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
-              Service orders from dispatch to done
-            </h1>
-            <p className="mt-3 max-w-2xl text-white/70">
-              For companies that service drill rigs, excavators and loaders out on site. Every
-              order, every technician and every drive between sites, on one board.
-            </p>
-            <DispatchBoard />
-          </div>
-        </div>
-
-        <section aria-labelledby="demo-heading" className="mx-auto max-w-7xl px-4 py-12 md:py-16">
-          <h2 id="demo-heading" className="text-xl font-semibold tracking-tight">
-            Open the demo
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            You get your own company with sample orders. It is deleted after 24 hours.
-          </p>
-          {demo.isError ? (
-            <div className="mt-4 max-w-xl">
-              <FormAlert>{demoFailureMessage(demo.error)}</FormAlert>
-            </div>
-          ) : null}
-          <ul className="mt-8 grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x">
-            {demoRoles.map(({ role, place, title, text }) => {
-              const starting = demo.isPending && demo.variables === role;
-              return (
-                <li key={role} className="flex flex-col md:px-6 md:first:pl-0 md:last:pr-0">
-                  <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
-                    {place}
-                  </p>
-                  <h3 className="mt-2 text-lg font-semibold">{title}</h3>
-                  <p className="mt-1 flex-1 text-sm text-muted-foreground">{text}</p>
-                  <Button
-                    variant={role === "dispatcher" ? "default" : "outline"}
-                    className="mt-4 self-start"
-                    disabled={demo.isPending}
-                    onClick={() => demo.mutate(role)}
-                  >
-                    {starting ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
-                    {starting ? "Starting demo…" : `Open as ${title.toLowerCase()}`}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-12 border-t pt-6 text-sm text-muted-foreground">
-            Running a service company?{" "}
-            <Link
-              to="/sign-up"
-              className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
-            >
-              Create your company
-            </Link>{" "}
-            and add your own customers, machines and technicians.
-          </p>
-        </section>
+        <Intro />
+        <HowItWorks />
+        <BuiltForMachines />
+        <Demo />
       </main>
 
       <footer className="border-t">
@@ -132,144 +141,207 @@ export function LandingPage() {
   );
 }
 
-type Slot = "done" | "active" | "waiting" | "planned" | "travel";
-
-/** One row per technician; each slot is [start, length, kind, label] in half hours from 07:00. */
-const board: { name: string; slots: [number, number, Slot, string][] }[] = [
-  {
-    name: "Ali Karimi",
-    slots: [
-      [0, 2, "travel", "Drive"],
-      [2, 4, "done", "WO-2041 · SmartROC T35 #03"],
-      [6, 1, "travel", ""],
-      [7, 5, "active", "WO-2044 · FlexiROC T15 #02 · leak on boom"],
-      [12, 1, "travel", ""],
-      [13, 5, "planned", "WO-2047 · Cat 320 #07"],
-    ],
-  },
-  {
-    name: "Lina Sjöberg",
-    slots: [
-      [0, 8, "active", "WO-2039 · Boomer S2 #11 · Mine, level 540"],
-      [9, 3, "waiting", "WO-2040 · EC220E #04 · hose on order"],
-      [14, 4, "planned", "WO-2048 · L120H #09"],
-    ],
-  },
-  {
-    name: "Mehmet Aydin",
-    slots: [
-      [1, 2, "travel", "Drive"],
-      [3, 4, "done", "WO-2042 · 500 h service · A30G #02"],
-      [8, 5, "active", "WO-2045 · Cat 336 #10 · slew ring noise"],
-      [13, 1, "travel", ""],
-      [14, 3, "planned", "WO-2050 · EC300E #01"],
-    ],
-  },
-  {
-    name: "Noor Haddad",
-    slots: [
-      [0, 3, "travel", "Drive to Gällivare"],
-      [3, 7, "active", "WO-2043 · PowerROC T30 #05 · feed beam hose"],
-      [11, 2, "travel", "Drive"],
-      [13, 5, "planned", "WO-2049 · SmartROC D65 #12"],
-    ],
-  },
-];
-
-const slotClass: Record<Slot, string> = {
-  done: "bg-white/10 text-white/60",
-  active: "bg-primary font-medium text-primary-foreground",
-  waiting: "bg-orange-400/25 text-orange-100 ring-1 ring-orange-300/50 ring-inset",
-  planned: "bg-sky-400/20 text-sky-100 ring-1 ring-sky-300/40 ring-inset",
-  travel:
-    "bg-[repeating-linear-gradient(-45deg,rgb(255_255_255/0.09)_0_4px,transparent_4px_9px)] text-white/50",
-};
-
-const legend: [Slot, string][] = [
-  ["active", "In progress"],
-  ["planned", "Assigned"],
-  ["waiting", "Waiting for parts"],
-  ["done", "Completed"],
-  ["travel", "Travel"],
-];
-
-const hours = [7, 8, 9, 10, 11, 12, 13, 14, 15];
-// The "now" line at 10:30, seven half hours after 07:00.
-const now = 7;
-
-/**
- * A day on the dispatch board, the screen a dispatcher works from. Hidden from screen readers:
- * the heading and text above already say what it shows.
- */
-function DispatchBoard() {
+function Intro() {
   return (
-    <div aria-hidden="true" className="mt-10 select-none">
-      <div className="overflow-x-auto rounded-md border border-white/15 [scrollbar-width:none] pointer-fine:[scrollbar-width:thin]">
-        <div className="relative grid min-w-[52rem] grid-cols-[9rem_repeat(18,minmax(0,1fr))] text-xs">
-          <div
-            className="sticky left-0 z-20 border-b border-white/15 bg-primary-foreground"
-            style={{ gridRow: 1, gridColumn: 1 }}
-          />
-          {hours.map((hour, index) => (
-            <div
-              key={hour}
-              className="border-b border-l border-white/15 px-2 py-2 font-mono text-white/50"
-              style={{ gridRow: 1, gridColumn: `${index * 2 + 2} / span 2` }}
-            >
-              {String(hour).padStart(2, "0")}:00
-            </div>
-          ))}
-          {board.map((row, index) => (
-            <div key={row.name} className="contents">
-              <div
-                className="sticky left-0 z-20 flex items-center border-b border-white/10 bg-primary-foreground px-3 py-3 font-medium text-white/90"
-                style={{ gridRow: index + 2, gridColumn: 1 }}
-              >
-                {row.name}
-              </div>
-              <div
-                className="border-b border-white/10"
-                style={{ gridRow: index + 2, gridColumn: "2 / -1" }}
-              />
-              {row.slots.map(([start, length, kind, label], slot) => (
-                <div
-                  key={start}
-                  className="flex items-center px-0.5 py-1.5"
-                  style={{ gridRow: index + 2, gridColumn: `${start + 2} / span ${length}` }}
-                >
-                  <span
-                    className={cn(
-                      "block w-full truncate rounded-sm px-2 py-1.5",
-                      "animate-reveal-x motion-reduce:animate-none",
-                      slotClass[kind],
-                    )}
-                    // The day fills in row by row, left to right.
-                    style={{ animationDelay: `${150 + index * 90 + slot * 70}ms` }}
-                  >
-                    {label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ))}
-          <div
-            className="pointer-events-none z-10 animate-in border-l-2 border-primary delay-700 duration-500 fill-mode-both fade-in-0 motion-reduce:animate-none"
-            style={{ gridRow: `1 / ${board.length + 2}`, gridColumn: now + 2 }}
-          />
+    <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-12 pb-16 md:pt-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+      <div className="animate-in duration-500 fill-mode-both fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none">
+        <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+          Service orders for heavy machinery
+        </p>
+        <h1 className="mt-3 text-3xl leading-tight font-semibold tracking-tight md:text-5xl md:leading-[1.1]">
+          Service orders from dispatch to done
+        </h1>
+        <p className="mt-5 text-lg text-muted-foreground">
+          FieldOps is for companies that service drill rigs, excavators and loaders out on site. The
+          office plans the day, technicians work from their phones at the machine, and customers
+          follow every job in their own portal.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <Button asChild size="lg">
+            <a href="#demo">
+              Open the demo
+              <ArrowDown aria-hidden="true" />
+            </a>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link to="/sign-up">Create your company</Link>
+          </Button>
         </div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          No account needed for the demo. It is deleted after 24 hours.
+        </p>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/60">
-        {legend.map(([kind, label]) => (
-          <li key={kind} className="flex items-center gap-2">
-            <span className={cn("size-3 rounded-sm", slotClass[kind])} />
-            {label}
-          </li>
+      <Frame className="animate-in delay-150 duration-700 fill-mode-both fade-in-0 slide-in-from-bottom-4 motion-reduce:animate-none">
+        <Screenshot
+          name="order"
+          width={1280}
+          height={800}
+          alt="A work order in FieldOps: customer, machine, technician, checklist and activity"
+          priority
+        />
+      </Frame>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how-heading" className="border-y bg-card">
+      <div className="mx-auto max-w-7xl px-4 py-16 md:py-20">
+        <h2 id="how-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">
+          How it works
+        </h2>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          One order, three people: from the phone call to the customer seeing the job done.
+        </p>
+        <ol className="mt-12 grid gap-16 md:gap-20">
+          {steps.map((step, index) => (
+            <li key={step.title} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
+              {/* Every other step puts its picture on the left. */}
+              <div className={cn(index % 2 === 1 && "md:order-2")}>
+                <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                  {String(index + 1).padStart(2, "0")} · {step.place}
+                </p>
+                <h3 className="mt-2 text-xl font-semibold tracking-tight">{step.title}</h3>
+                <p className="mt-3 text-muted-foreground">{step.text}</p>
+                <ul className="mt-5 grid gap-2 text-sm">
+                  {step.facts.map((fact) => (
+                    <li key={fact} className="flex gap-3">
+                      <span aria-hidden="true" className="mt-2.5 h-px w-4 shrink-0 bg-primary" />
+                      {fact}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {step.shot.name === "phone" ? (
+                // A phone screenshot is narrow: show it on a panel as wide as the others.
+                <div className="flex justify-center rounded-lg bg-muted px-6 pt-8 md:order-1">
+                  <Frame className="w-full max-w-64 rounded-b-none border-b-0">
+                    <Screenshot {...step.shot} />
+                  </Frame>
+                </div>
+              ) : (
+                <Frame>
+                  <Screenshot {...step.shot} />
+                </Frame>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function BuiltForMachines() {
+  return (
+    <section
+      aria-labelledby="machines-heading"
+      className="mx-auto grid max-w-7xl gap-10 px-4 py-16 md:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14"
+    >
+      <div>
+        <h2 id="machines-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">
+          Built for machines that run on hours
+        </h2>
+        <p className="mt-3 text-muted-foreground">
+          A drill rig is serviced every 250 or 500 hours, not every spring. FieldOps keeps track of
+          the machines as well as the orders.
+        </p>
+      </div>
+      <dl className="grid gap-x-10 sm:grid-cols-2">
+        {machineFacts.map(([term, description]) => (
+          <div key={term} className="border-t py-5">
+            <dt className="font-medium">{term}</dt>
+            <dd className="mt-1 text-sm text-muted-foreground">{description}</dd>
+          </div>
         ))}
-        <li className="flex items-center gap-2">
-          <span className="h-3 border-l-2 border-primary" />
-          Now
-        </li>
-      </ul>
+      </dl>
+    </section>
+  );
+}
+
+function Demo() {
+  const demo = useStartDemo();
+
+  return (
+    <section id="demo" aria-labelledby="demo-heading" className="scroll-mt-4 border-t bg-card">
+      <div className="mx-auto max-w-7xl px-4 py-16 md:py-20">
+        <h2 id="demo-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">
+          Open the demo
+        </h2>
+        <p className="mt-2 text-muted-foreground">
+          You get your own company with sample orders. It is deleted after 24 hours.
+        </p>
+        {demo.isError ? (
+          <div className="mt-4 max-w-xl">
+            <FormAlert>{demoFailureMessage(demo.error)}</FormAlert>
+          </div>
+        ) : null}
+        <ul className="mt-10 grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x">
+          {demoRoles.map(({ role, place, title, text }) => {
+            const starting = demo.isPending && demo.variables === role;
+            return (
+              <li key={role} className="flex flex-col md:px-6 md:first:pl-0 md:last:pr-0">
+                <p className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                  {place}
+                </p>
+                <h3 className="mt-2 text-lg font-semibold">{title}</h3>
+                <p className="mt-1 flex-1 text-sm text-muted-foreground">{text}</p>
+                <Button
+                  variant={role === "dispatcher" ? "default" : "outline"}
+                  className="mt-4 self-start"
+                  disabled={demo.isPending}
+                  onClick={() => demo.mutate(role)}
+                >
+                  {starting ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
+                  {starting ? "Starting demo…" : `Open as ${title.toLowerCase()}`}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-12 border-t pt-6 text-sm text-muted-foreground">
+          Running a service company?{" "}
+          <Link
+            to="/sign-up"
+            className="font-medium text-foreground underline underline-offset-4 hover:decoration-2"
+          >
+            Create your company
+          </Link>{" "}
+          and add your own customers, machines and technicians.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** A screenshot's border and shadow, like a window on the page. */
+function Frame({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-lg border bg-background shadow-xl shadow-black/5",
+        className,
+      )}
+    >
+      {children}
     </div>
+  );
+}
+
+/** A real screenshot of the app (public/landing), in the theme the visitor has on. */
+function Screenshot({ name, width, height, alt, priority = false }: ShotProps) {
+  const dark = useDarkMode();
+  return (
+    <img
+      src={`/landing/${name}-${dark ? "dark" : "light"}.jpg`}
+      alt={alt}
+      width={width}
+      height={height}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
+      decoding="async"
+      className="block h-auto w-full"
+    />
   );
 }
