@@ -33,6 +33,9 @@ export const toMachine = (row: MachineRow): Machine => ({
   location: row.location,
   installedOn: toPlainDate(row.installedOn),
   notes: row.notes,
+  // shortcut: no hour meter columns yet, so both are null until the machine hours PR adds them
+  hourMeter: null,
+  nextServiceHours: null,
   lastServiceAt: row.workOrders[0]?.completedAt?.toISOString() ?? null,
   archivedAt: row.archivedAt?.toISOString() ?? null,
   createdAt: row.createdAt.toISOString(),

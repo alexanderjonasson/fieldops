@@ -17,4 +17,5 @@ export * from "./schemas/checklist";
 export * from "./schemas/time-entries";
 export * from "./schemas/work-orders";
 export * from "./schemas/portal";
+export * from "./schemas/photos";
 export * from "./work-order-status";
