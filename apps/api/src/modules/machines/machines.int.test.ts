@@ -48,6 +48,8 @@ describe("POST /api/v1/machines", () => {
       serialNumber: "E11SI2203154",
       installedOn: "2022-03-15",
       location: "",
+      hourMeter: "2460",
+      nextServiceHours: "",
     });
 
     expect(machine).toMatchObject({
@@ -58,6 +60,8 @@ describe("POST /api/v1/machines", () => {
       installedOn: "2022-03-15",
       location: null,
       notes: null,
+      hourMeter: 2460,
+      nextServiceHours: null,
       lastServiceAt: null,
       archivedAt: null,
     });

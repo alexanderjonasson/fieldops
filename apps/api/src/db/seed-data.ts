@@ -62,6 +62,8 @@ export type SeedMachine = {
   serialNumber: string;
   location: string;
   installedOn: Date;
+  hourMeter: number;
+  nextServiceHours: number;
   createdAt: Date;
 };
 export type SeedEvent = {
@@ -363,6 +365,9 @@ export const generateSeedData = ({
       let unit = random.int(1, 40);
       while (units.has(unit)) unit = random.int(1, 40);
       units.add(unit);
+      // Services every 500 h; about one machine in seven has run past its service.
+      const hourMeter = random.int(400, 14000);
+      const nextService = Math.ceil((hourMeter + 1) / 500) * 500;
       return {
         id: randomUUID(),
         customerId: customer.id,
@@ -373,6 +378,8 @@ export const generateSeedData = ({
         installedOn: new Date(
           Date.UTC(random.int(2016, 2025), random.int(0, 11), random.int(1, 28)),
         ),
+        hourMeter,
+        nextServiceHours: random.chance(0.15) ? nextService - 500 : nextService,
         createdAt: customer.createdAt,
       };
     });

@@ -150,8 +150,8 @@ model Invitation {
   inviterId      String
   createdAt      DateTime  @default(now())
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  inviter      User         @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  inviter      User                @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
   customer     InvitationCustomer?
 
   @@index([organizationId])
@@ -176,7 +176,7 @@ model Customer {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   workOrders   WorkOrder[]
   machines     Machine[]
   access       CustomerAccess[]
@@ -188,21 +188,24 @@ model Customer {
 
 // A machine at a customer site (FO-034). Its work orders are the service history (FO-035).
 model Machine {
-  id             String    @id @default(uuid())
-  organizationId String    @map("organization_id")
-  customerId     String    @map("customer_id")
-  name           String
-  model          String?
+  id               String    @id @default(uuid())
+  organizationId   String    @map("organization_id")
+  customerId       String    @map("customer_id")
+  name             String
+  model            String?
   // Unique per organization when set. Postgres treats NULLs as distinct, so many can be empty.
-  serialNumber   String?   @map("serial_number")
-  location       String?
+  serialNumber     String?   @map("serial_number")
+  location         String?
   // The install day, without a time of day.
-  installedOn    DateTime? @map("installed_on") @db.Date
-  notes          String?
+  installedOn      DateTime? @map("installed_on") @db.Date
+  notes            String?
+  // Engine hours as last read, and the reading at which the next service is due.
+  hourMeter        Int?      @map("hour_meter")
+  nextServiceHours Int?      @map("next_service_hours")
   // Set by archiving (FO-038). Archived machines keep their history but are hidden by default.
-  archivedAt     DateTime? @map("archived_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  archivedAt       DateTime? @map("archived_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   // NoAction like work orders: a customer with machines cannot be deleted on its own,

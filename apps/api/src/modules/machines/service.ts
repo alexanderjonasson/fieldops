@@ -33,9 +33,8 @@ export const toMachine = (row: MachineRow): Machine => ({
   location: row.location,
   installedOn: toPlainDate(row.installedOn),
   notes: row.notes,
-  // shortcut: no hour meter columns yet, so both are null until the machine hours PR adds them
-  hourMeter: null,
-  nextServiceHours: null,
+  hourMeter: row.hourMeter,
+  nextServiceHours: row.nextServiceHours,
   lastServiceAt: row.workOrders[0]?.completedAt?.toISOString() ?? null,
   archivedAt: row.archivedAt?.toISOString() ?? null,
   createdAt: row.createdAt.toISOString(),
@@ -56,6 +55,9 @@ const toData = (input: UpdateMachineInput): Partial<MachineData> => {
   }
   if (input.installedOn !== undefined) {
     data.installedOn = input.installedOn ? new Date(input.installedOn) : null;
+  }
+  for (const field of ["hourMeter", "nextServiceHours"] as const) {
+    if (input[field] !== undefined) data[field] = input[field] ? Number(input[field]) : null;
   }
   return data;
 };
@@ -166,6 +168,8 @@ export const createMachineService = (repository: MachineRepository) => {
         location: null,
         installedOn: null,
         notes: null,
+        hourMeter: null,
+        nextServiceHours: null,
         ...toData(input),
       };
       if (
