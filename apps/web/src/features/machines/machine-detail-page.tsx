@@ -9,7 +9,9 @@ import { ApiError } from "@/shared/api/api-error";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { historyPageSize, useMachine, useMachineHistory } from "./api";
 import { ArchivedBanner } from "./archived-banner";
-import { formatDay, formatPlainDate } from "./format";
+import { cn } from "@/lib/utils";
+import { formatDay, formatHours, formatPlainDate } from "./format";
+import { ServiceDueFlag } from "./service-due-flag";
 import { PhotoSection } from "@/features/photos/photo-section";
 import { useMe } from "@/features/session/use-me";
 import { useCanEditMachines } from "./use-can-edit-machines";
@@ -160,8 +162,17 @@ function MachineView({ machine }: { machine: MachineDetail }) {
           <Detail term="Last service">
             {machine.lastServiceAt ? formatDay(machine.lastServiceAt) : "Never"}
           </Detail>
+          <Detail term="Hours">
+            {machine.hourMeter === null ? "–" : formatHours(machine.hourMeter)}
+            {machine.nextServiceHours === null ? null : (
+              <span className="block text-sm text-muted-foreground">
+                Next service at {formatHours(machine.nextServiceHours)}
+              </span>
+            )}
+            <ServiceDueFlag machine={machine} />
+          </Detail>
           <Detail term="Open orders">{String(machine.openOrderCount)}</Detail>
-          <Detail term="Notes">
+          <Detail term="Notes" className="sm:col-span-2 lg:col-span-4">
             <span className="whitespace-pre-line">{machine.notes ?? "–"}</span>
           </Detail>
         </dl>
@@ -181,9 +192,17 @@ function MachineView({ machine }: { machine: MachineDetail }) {
   );
 }
 
-function Detail({ term, children }: { term: string; children: ReactNode }) {
+function Detail({
+  term,
+  className,
+  children,
+}: {
+  term: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="grid content-start gap-1 bg-card px-4 py-3">
+    <div className={cn("grid content-start gap-1 bg-card px-4 py-3", className)}>
       <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
       <dd>{children}</dd>
     </div>

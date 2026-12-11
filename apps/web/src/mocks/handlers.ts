@@ -236,6 +236,10 @@ const applyMachineInput = (
     const value = input[field];
     if (value !== undefined) machine[field] = value || null;
   }
+  for (const field of ["hourMeter", "nextServiceHours"] as const) {
+    const value = input[field];
+    if (value !== undefined) machine[field] = value ? Number(value) : null;
+  }
   return undefined;
 };
 

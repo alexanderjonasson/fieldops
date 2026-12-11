@@ -15,3 +15,20 @@ const plainDay = new Intl.DateTimeFormat("en", {
  * does not shift in time zones west of UTC.
  */
 export const formatPlainDate = (date: string) => plainDay.format(new Date(date));
+
+const hours = new Intl.NumberFormat("en");
+
+/** "2,460 h". */
+export const formatHours = (value: number) => `${hours.format(value)} h`;
+
+/** Service counts as due this many hours before the next service reading. */
+const dueSoonHours = 50;
+
+/** True when the meter is past, or within 50 h of, the next service. */
+export const isServiceDue = (machine: {
+  hourMeter: number | null;
+  nextServiceHours: number | null;
+}) =>
+  machine.hourMeter !== null &&
+  machine.nextServiceHours !== null &&
+  machine.hourMeter >= machine.nextServiceHours - dueSoonHours;
