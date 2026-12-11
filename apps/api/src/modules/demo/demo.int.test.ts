@@ -68,6 +68,18 @@ describe("POST /api/v1/demo", () => {
       where: { organizationId: oldId },
       select: { userId: true },
     });
+    // The visitor invited a customer user: that link to the customer must not block the cleanup.
+    const customer = await prisma.customer.findFirstOrThrow({ where: { organizationId: oldId } });
+    await prisma.invitation.create({
+      data: {
+        id: crypto.randomUUID(),
+        organizationId: oldId,
+        email: "contact@customer.test",
+        role: "customer",
+        inviterId: old.me.user.id,
+        customer: { create: { customerId: customer.id } },
+      },
+    });
     const recent = await startDemo();
 
     await startDemo();
@@ -77,6 +89,7 @@ describe("POST /api/v1/demo", () => {
       0,
     );
     expect(await prisma.workOrder.count({ where: { organizationId: oldId } })).toBe(0);
+    expect(await prisma.invitationCustomer.count({ where: { customerId: customer.id } })).toBe(0);
     // The old visitor's session is gone with its user.
     await old.agent.get("/api/v1/me").expect(401);
     // A recent demo and a real organization stay.
