@@ -89,7 +89,12 @@ export function CreateWorkOrderPage() {
     <>
       <PageHeader title="New work order" />
 
-      <form ref={formRef} noValidate onSubmit={onSubmit} className="max-w-xl space-y-5">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={onSubmit}
+        className="max-w-2xl space-y-5 rounded-lg border bg-card p-5 sm:p-6"
+      >
         {formError ? <FormAlert>{formError}</FormAlert> : null}
 
         <Field name="customerId" label="Customer" error={errors.customerId}>
@@ -205,7 +210,7 @@ export function CreateWorkOrderPage() {
           />
         </div>
 
-        <div className="flex gap-2">
+        <div className="-mx-5 flex gap-2 border-t px-5 pt-5 sm:-mx-6 sm:px-6">
           <Button type="submit" disabled={createOrder.isPending}>
             {createOrder.isPending ? "Creating…" : "Create work order"}
           </Button>

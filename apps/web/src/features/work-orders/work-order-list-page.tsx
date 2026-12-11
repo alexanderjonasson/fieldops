@@ -8,11 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { Initials } from "@/shared/ui/initials";
 import { PageHeader } from "@/shared/ui/page";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { statusLabel } from "@/shared/ui/status-label";
 import { useTechnicians, useWorkOrders } from "./api";
 import { hasFilters, parseListQuery, toSearchParams } from "./list-query";
+import { PriorityFlag } from "./priority-flag";
 
 const sortLabel: Record<WorkOrderListQuery["sort"], string> = {
   "-createdAt": "Newest first",
@@ -58,7 +61,37 @@ export function WorkOrderListPage() {
     <>
       <PageHeader title="Work orders" actions={newOrderButton} />
 
-      <div className="mb-4 flex flex-wrap items-end gap-3">
+      {/* Swipes sideways on a phone; the cut-off tab at the edge shows there is more. */}
+      <nav
+        aria-label="Status"
+        className="mb-4 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none]"
+      >
+        <ul className="flex gap-5">
+          {statusTabs.map((status) => {
+            const active = query.status === status;
+            return (
+              <li key={status ?? "all"}>
+                <Link
+                  to={`?${toSearchParams({ ...query, page: 1, status }).toString()}`}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "-mb-px inline-flex border-b-2 px-0.5 py-2.5 text-sm font-medium whitespace-nowrap outline-none",
+                    "hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                    // The bar and the weight mark the active tab, not colour alone.
+                    active
+                      ? "border-primary font-semibold text-foreground"
+                      : "border-transparent text-muted-foreground",
+                  )}
+                >
+                  {status ? statusLabel[status] : "All"}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         {/* key resets the field when the URL changes elsewhere, e.g. "Clear filters" */}
         <form
           role="search"
@@ -81,23 +114,6 @@ export function WorkOrderListPage() {
             Search
           </Button>
         </form>
-
-        <Filter label="Status">
-          <NativeSelect
-            id="filter-status"
-            value={query.status ?? ""}
-            onChange={(event) =>
-              update({ status: workOrderStatusSchema.safeParse(event.target.value).data })
-            }
-          >
-            <NativeSelectOption value="">All</NativeSelectOption>
-            {workOrderStatusSchema.options.map((status) => (
-              <NativeSelectOption key={status} value={status}>
-                {statusLabel[status]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Filter>
 
         <Filter label="Assignee">
           <NativeSelect
@@ -146,11 +162,15 @@ export function WorkOrderListPage() {
   );
 }
 
+const statusTabs = [undefined, ...workOrderStatusSchema.options];
+
 function Filter({ label, children }: { label: string; children: ReactNode }) {
   const id = `filter-${label.toLowerCase()}`;
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <div className="flex items-center gap-2">
+      <Label htmlFor={id} className="text-muted-foreground">
+        {label}
+      </Label>
       {children}
     </div>
   );
@@ -231,7 +251,7 @@ function ListBody({
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-10 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed bg-card p-10 text-center">
       <p className="font-medium">{title}</p>
       {children}
     </div>
@@ -244,10 +264,10 @@ const customerAndMachine = (order: WorkOrderSummary) =>
 /** From 768 px. Below that the same rows are cards (docs/design/order-list.svg). */
 function OrderTable({ orders }: { orders: WorkOrderSummary[] }) {
   return (
-    <div className="hidden overflow-x-auto rounded-lg border md:block">
+    <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
       <table className="w-full text-sm">
         <caption className="sr-only">Work orders</caption>
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="border-b bg-muted/60 text-left text-xs tracking-wide text-muted-foreground uppercase">
           <tr>
             <th scope="col" className="px-4 py-2 font-medium">
               Number
@@ -272,7 +292,7 @@ function OrderTable({ orders }: { orders: WorkOrderSummary[] }) {
         <tbody>
           {orders.map((order) => (
             // The title link stretches over the whole row, so the row is one click target and one tab stop.
-            <tr key={order.id} className="relative border-t hover:bg-muted/40">
+            <tr key={order.id} className="relative border-t transition-colors hover:bg-muted/40">
               <td className="px-4 py-3 font-mono text-xs">{order.number}</td>
               <td className="px-4 py-3 font-medium">
                 <Link
@@ -281,12 +301,22 @@ function OrderTable({ orders }: { orders: WorkOrderSummary[] }) {
                 >
                   {order.title}
                 </Link>
+                <PriorityFlag priority={order.priority} />
               </td>
               <td className="px-4 py-3">{customerAndMachine(order)}</td>
               <td className="px-4 py-3">
                 <StatusBadge status={order.status} />
               </td>
-              <td className="px-4 py-3">{order.assignee?.name ?? "Unassigned"}</td>
+              <td className="px-4 py-3">
+                {order.assignee ? (
+                  <span className="flex items-center gap-2 whitespace-nowrap">
+                    <Initials name={order.assignee.name} />
+                    {order.assignee.name}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">Unassigned</span>
+                )}
+              </td>
               <td className="px-4 py-3 whitespace-nowrap">
                 <time dateTime={order.createdAt}>
                   {shortDate.format(new Date(order.createdAt))}
@@ -307,12 +337,15 @@ function OrderCards({ orders }: { orders: WorkOrderSummary[] }) {
         <li key={order.id}>
           <Link
             to={`/orders/${order.id}`}
-            className="block rounded-lg border p-4 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="block rounded-lg border bg-card p-4 outline-none transition-colors hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-mono text-xs text-muted-foreground">{order.number}</p>
-                <p className="truncate font-medium">{order.title}</p>
+                <p className="font-medium">
+                  {order.title}
+                  <PriorityFlag priority={order.priority} />
+                </p>
               </div>
               <StatusBadge status={order.status} />
             </div>

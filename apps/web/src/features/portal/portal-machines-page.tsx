@@ -76,7 +76,7 @@ const openOrders = (count: number) =>
 
 function MachineCard({ machine }: { machine: PortalMachine }) {
   return (
-    <article className="grid h-full gap-1 rounded-lg border p-4">
+    <article className="grid h-full gap-1 rounded-lg border bg-card p-4">
       <h2 className="font-medium">{machine.name}</h2>
       {machine.model ? <p className="text-sm text-muted-foreground">{machine.model}</p> : null}
       <dl className="mt-2 grid gap-1 text-sm">
@@ -94,7 +94,7 @@ function MachineCard({ machine }: { machine: PortalMachine }) {
       <p className="mt-3">
         <Link
           to={requestLink(machine.id)}
-          className="text-sm font-medium underline underline-offset-4 hover:text-primary"
+          className="text-sm font-medium underline underline-offset-4 hover:decoration-2"
         >
           Request service <span className="sr-only">for {machine.name}</span>
         </Link>

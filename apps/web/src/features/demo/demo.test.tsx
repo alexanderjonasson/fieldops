@@ -73,6 +73,15 @@ describe("landing page", () => {
     server.events.removeAllListeners();
   });
 
+  it("opens the demo from the sign-in page, for visitors who signed out", async () => {
+    const router = renderAt("/sign-in");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Customer" }));
+
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/portal"));
+    expect(screen.getByRole("button", { name: /Demo: viewing as Customer/ })).toBeDefined();
+  });
+
   it("says when too many demos were started", async () => {
     server.use(
       http.post("*/api/v1/demo", () =>

@@ -12,6 +12,7 @@ import { isVersionConflict } from "@/shared/api/api-error";
 import { useTransitionWorkOrder, useWorkOrders, workOrderQueryOptions } from "./api";
 import { type MyOrdersTab, myOrdersFor } from "./my-orders";
 import { formatDateTime } from "./format-date-time";
+import { PriorityFlag } from "./priority-flag";
 import { VersionConflictDialog } from "./version-conflict-dialog";
 
 // shortcut: the technician's first 100 orders, sorted in the browser; add server-side sort when lists grow
@@ -83,7 +84,7 @@ export function MyOrdersPage() {
 function OrderCard({ order }: { order: WorkOrderSummary }) {
   return (
     // The title link stretches over the card, so a tap anywhere opens the order.
-    <article className="relative grid gap-2 rounded-lg border p-4 hover:bg-muted/40">
+    <article className="relative grid gap-2 rounded-lg border bg-card p-4 transition-colors hover:border-foreground/25">
       <div className="flex items-start justify-between gap-3">
         <p className="font-mono text-xs text-muted-foreground">{order.number}</p>
         <StatusBadge status={order.status} />
@@ -95,6 +96,7 @@ function OrderCard({ order }: { order: WorkOrderSummary }) {
         >
           {order.title}
         </Link>
+        <PriorityFlag priority={order.priority} />
       </h2>
       <p className="text-sm text-muted-foreground">
         {order.machine ? `${order.customer.name} · ${order.machine.name}` : order.customer.name}

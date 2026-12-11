@@ -192,7 +192,7 @@ function ListBody({
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-10 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed bg-card p-10 text-center">
       <p className="font-medium">{title}</p>
       {children}
     </div>
@@ -216,10 +216,10 @@ const lastService = (machine: Machine) =>
 /** From 768 px. Below that the same rows are cards. */
 function MachineTable({ machines }: { machines: Machine[] }) {
   return (
-    <div className="hidden overflow-x-auto rounded-lg border md:block">
+    <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
       <table className="w-full text-sm">
         <caption className="sr-only">Machines</caption>
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="border-b bg-muted/60 text-left text-xs tracking-wide text-muted-foreground uppercase">
           <tr>
             <th scope="col" className="px-4 py-2 font-medium">
               Name
@@ -238,7 +238,7 @@ function MachineTable({ machines }: { machines: Machine[] }) {
         <tbody>
           {machines.map((machine) => (
             // The name link stretches over the row: one click target, one tab stop.
-            <tr key={machine.id} className="relative border-t hover:bg-muted/40">
+            <tr key={machine.id} className="relative border-t transition-colors hover:bg-muted/40">
               <td className="px-4 py-3 font-medium">
                 <MachineName
                   machine={machine}
@@ -262,7 +262,7 @@ function MachineCards({ machines }: { machines: Machine[] }) {
       {machines.map((machine) => (
         <li
           key={machine.id}
-          className="relative rounded-lg border p-4 hover:bg-muted/40 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+          className="relative rounded-lg border bg-card p-4 transition-colors hover:border-foreground/25 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         >
           <p className="font-medium">
             <MachineName machine={machine} className="outline-none after:absolute after:inset-0" />

@@ -44,7 +44,7 @@ export function TimeSection({ workOrderId, userId, canLog }: TimeSectionProps) {
   };
 
   return (
-    <section aria-labelledby="time-heading" className="rounded-lg border p-4">
+    <section aria-labelledby="time-heading" className="p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="time-heading" ref={heading} tabIndex={-1} className="font-semibold outline-none">
           Time{" "}

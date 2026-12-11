@@ -15,7 +15,7 @@ const changeBySomeoneElse = (id: string, change: Partial<WorkOrder>) => {
 };
 
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
-const timeline = () => within(screen.getByRole("region", { name: "Timeline" }));
+const timeline = () => within(screen.getByRole("region", { name: "Activity" }));
 
 describe("work order detail", () => {
   it("shows a NEW order with only the actions allowed for it, and its timeline", async () => {

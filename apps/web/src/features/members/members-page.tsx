@@ -254,10 +254,10 @@ function RemoveMember({ member, viewer }: { member: Member; viewer: Viewer }) {
 /** From 768 px. Below that the same rows are cards. */
 function MemberTable({ members, viewer }: { members: Member[]; viewer: Viewer }) {
   return (
-    <div className="hidden overflow-x-auto rounded-lg border md:block">
+    <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
       <table className="w-full text-sm">
         <caption className="sr-only">Members</caption>
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="border-b bg-muted/60 text-left text-xs tracking-wide text-muted-foreground uppercase">
           <tr>
             <th scope="col" className="px-4 py-2 font-medium">
               Name
@@ -299,7 +299,7 @@ function MemberCards({ members, viewer }: { members: Member[]; viewer: Viewer })
   return (
     <ul className="space-y-2 md:hidden">
       {members.map((member) => (
-        <li key={member.id} className="rounded-lg border p-4">
+        <li key={member.id} className="rounded-lg border bg-card p-5">
           <p className="font-medium">{member.name}</p>
           <p className="text-sm break-all text-muted-foreground">{member.email}</p>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-2 text-sm">
@@ -349,7 +349,7 @@ function PendingInvitations() {
       return <p className="text-sm text-muted-foreground">No pending invitations.</p>;
     }
     return (
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y rounded-lg border bg-card">
         {invitations.data.map((invitation) => (
           <InvitationRow key={invitation.id} invitation={invitation} />
         ))}

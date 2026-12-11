@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function Message({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-10 text-center">
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed bg-card p-10 text-center">
       <p className="font-medium">{title}</p>
       {children}
     </div>

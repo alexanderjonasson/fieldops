@@ -1,5 +1,5 @@
 import type { CreateServiceRequestInput, PortalOrder } from "@fieldops/shared";
-import { createServiceRequestInputSchema } from "@fieldops/shared";
+import { createServiceRequestInputSchema, maxPhotos } from "@fieldops/shared";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { FormAlert } from "@/features/auth/form-alert";
 import { ApiError } from "@/shared/api/api-error";
 import { focusAfterClose } from "@/shared/ui/focus-after-close";
 import { FormField } from "@/shared/ui/form-field";
+import { uploadPhotos } from "@/features/photos/api";
 import { usePortalMachineOptions, useServiceRequest } from "./api";
 import { requestLink } from "./request-link";
 
@@ -86,6 +87,8 @@ function RequestForm({
   const machines = usePortalMachineOptions();
   const request = useServiceRequest();
   const formRef = useRef<HTMLFormElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [sendingPhotos, setSendingPhotos] = useState(false);
   const [errors, setErrors] = useState<FieldErrors<CreateServiceRequestInput>>({});
   const [formError, setFormError] = useState<string>();
   // A card's machine is preselected only if it is one of the customer's active machines.
@@ -110,8 +113,15 @@ function RequestForm({
       return;
     }
     setErrors({});
+    const photos = Array.from(photoInput.current?.files ?? []).slice(0, maxPhotos);
     request.mutate(parsed.data, {
-      onSuccess: onSent,
+      onSuccess: (order) => {
+        setSendingPhotos(photos.length > 0);
+        // shortcut: a photo that fails to upload is skipped, the customer can add it on the order page
+        void uploadPhotos(`/portal/orders/${order.id}/photos`, photos)
+          .catch(() => undefined)
+          .finally(() => onSent(order));
+      },
       onError: (error) => {
         if (error instanceof ApiError && error.fieldErrors.length > 0) {
           showErrors(toFieldErrors(error.fieldErrors));
@@ -179,12 +189,28 @@ function RequestForm({
         )}
       </Field>
 
+      <div className="grid gap-2">
+        <Label htmlFor="photos">Photos (optional)</Label>
+        <input
+          ref={photoInput}
+          id="photos"
+          type="file"
+          accept="image/*"
+          multiple
+          aria-describedby="photos-hint"
+          className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium"
+        />
+        <p id="photos-hint" className="text-sm text-muted-foreground">
+          A photo of the fault or the error message helps the technician bring the right parts.
+        </p>
+      </div>
+
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={request.isPending}>
-          {request.isPending ? "Sending…" : "Send request"}
+        <Button type="submit" disabled={request.isPending || sendingPhotos}>
+          {sendingPhotos ? "Uploading photos…" : request.isPending ? "Sending…" : "Send request"}
         </Button>
       </div>
     </form>

@@ -8,7 +8,9 @@ import { LandingPage } from "@/features/demo/landing-page";
 import { useMe } from "@/features/session/use-me";
 import { ApiError } from "@/shared/api/api-error";
 import { FullPageMessage, PageHeader } from "@/shared/ui/page";
+import { usePreviousPageTracker } from "@/shared/ui/previous-page";
 import { startPathForRole } from "./navigation";
+import { AppScrollRestoration } from "./page-outlet";
 
 // The signed-in app is its own chunk, so the sign-in page stays small (FO-061).
 const StaffLayout = lazy(() =>
@@ -37,6 +39,7 @@ const appLoading = (
 export function Root() {
   const me = useMe();
   const location = useLocation();
+  usePreviousPageTracker();
 
   if (me.isPending) return appLoading;
 
@@ -55,6 +58,7 @@ export function Root() {
 
   return (
     <Suspense fallback={appLoading}>
+      <AppScrollRestoration />
       {me.data.role === "customer" ? <PortalLayout me={me.data} /> : <StaffLayout me={me.data} />}
     </Suspense>
   );

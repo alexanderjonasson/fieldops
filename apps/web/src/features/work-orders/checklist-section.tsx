@@ -37,7 +37,7 @@ export function ChecklistSection({ workOrderId, canPlan, canTick, closed }: Chec
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
-    <section aria-labelledby="checklist-heading" className="rounded-lg border p-4">
+    <section aria-labelledby="checklist-heading" className="p-5">
       <h2
         id="checklist-heading"
         ref={heading}
@@ -51,6 +51,14 @@ export function ChecklistSection({ workOrderId, canPlan, canTick, closed }: Chec
           </span>
         ) : null}
       </h2>
+      {items.length > 0 ? (
+        <div aria-hidden="true" className="mb-3 h-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none"
+            style={{ width: `${(doneCount / items.length) * 100}%` }}
+          />
+        </div>
+      ) : null}
 
       {checklist.isPending ? <Skeleton className="h-16 w-full" /> : null}
       {checklist.isError ? (
@@ -101,7 +109,7 @@ function ChecklistRow({
 }) {
   const id = `checklist-${item.id}`;
   return (
-    <li className="flex min-h-11 items-center gap-3">
+    <li className="group flex min-h-11 items-center gap-3">
       <input
         id={id}
         type="checkbox"
@@ -121,6 +129,8 @@ function ChecklistRow({
           variant="ghost"
           size="icon"
           aria-label={`Remove "${item.label}"`}
+          // Shown on hover and focus with a mouse; always shown on touch screens, which cannot hover.
+          className="text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
           onClick={onRemove}
         >
           <X aria-hidden="true" />
