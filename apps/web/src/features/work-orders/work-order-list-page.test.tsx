@@ -21,6 +21,9 @@ describe("work order list", () => {
     expect(rows[0]?.textContent).toContain("WO-1004");
     expect(within(rows[0]!).getByText("New")).toBeDefined();
     expect(within(rows[0]!).getByText("Unassigned")).toBeDefined();
+    // Only high and urgent orders carry a priority flag.
+    expect(within(rows[0]!).getByText("High")).toBeDefined();
+    expect(within(rows[1]!).queryByText(/High|Urgent/)).toBeNull();
     expect(screen.getByText("Showing 1–4 of 4")).toBeDefined();
   });
 
@@ -28,7 +31,11 @@ describe("work order list", () => {
     const router = renderAt("/orders");
     await tableRows();
 
-    await userEvent.selectOptions(screen.getByLabelText("Status"), "IN_PROGRESS");
+    await userEvent.click(
+      within(screen.getByRole("navigation", { name: "Status" })).getByRole("link", {
+        name: "In progress",
+      }),
+    );
     expect(router.state.location.search).toBe("?status=IN_PROGRESS");
     expect(await tableRows()).toHaveLength(1);
 

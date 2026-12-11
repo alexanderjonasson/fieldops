@@ -16,6 +16,8 @@ export type MachineData = {
   location: string | null;
   installedOn: Date | null;
   notes: string | null;
+  hourMeter: number | null;
+  nextServiceHours: number | null;
 };
 
 export type MachineListFilter = {

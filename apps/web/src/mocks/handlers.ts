@@ -1,4 +1,5 @@
 import type {
+  Photo,
   Customer,
   ErrorCode,
   InvitationPreview,
@@ -235,6 +236,10 @@ const applyMachineInput = (
     const value = input[field];
     if (value !== undefined) machine[field] = value || null;
   }
+  for (const field of ["hourMeter", "nextServiceHours"] as const) {
+    const value = input[field];
+    if (value !== undefined) machine[field] = value ? Number(value) : null;
+  }
   return undefined;
 };
 
@@ -244,6 +249,14 @@ const includesText = (text: string, q: string | undefined) =>
   !q || text.toLowerCase().includes(q.toLowerCase());
 
 // "*" matches any origin, so the same handlers work in the browser and in Node tests.
+const photoLists = new Map<string, Photo[]>();
+const photoBlobs = new Map<string, Blob>();
+const photosOf = (key: string) => {
+  const list = photoLists.get(key) ?? [];
+  photoLists.set(key, list);
+  return list;
+};
+
 export const handlers = [
   // Dev aid: sessionStorage "fieldops.mockSlowServer" = seconds makes the health check slow,
   // to see the waking-server banner (FO-052).
@@ -604,6 +617,41 @@ export const handlers = [
       id,
       (timeEntries.get(id) ?? []).filter((entry) => entry.id !== params.entryId),
     );
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // Photos (staff and portal): kept in memory for the session, like everything in mock mode.
+  ...(["work-orders", "machines", "portal/orders", "portal/machines"] as const).flatMap(
+    (subject) => [
+      http.get(`*/api/v1/${subject}/:id/photos`, ({ params }) =>
+        HttpResponse.json({ items: photosOf(`${subject}/${String(params.id)}`) }),
+      ),
+      http.post(`*/api/v1/${subject}/:id/photos`, async ({ params, request }) => {
+        const id = crypto.randomUUID();
+        const base = subject.startsWith("portal") ? "/api/v1/portal/photos" : "/api/v1/photos";
+        const photo = {
+          id,
+          url: `${base}/${id}`,
+          uploadedBy: { id: me.user.id, name: me.user.name },
+          createdAt: new Date().toISOString(),
+        };
+        photoBlobs.set(id, await request.blob());
+        photosOf(`${subject}/${String(params.id)}`).push(photo);
+        return HttpResponse.json(photo, { status: 201 });
+      }),
+    ],
+  ),
+
+  http.get("*/api/v1/:prefix*/photos/:photoId", ({ params }) => {
+    const blob = photoBlobs.get(String(params.photoId));
+    return blob ? new HttpResponse(blob) : new HttpResponse(null, { status: 404 });
+  }),
+
+  http.delete("*/api/v1/photos/:photoId", ({ params }) => {
+    for (const list of photoLists.values()) {
+      const index = list.findIndex((photo) => photo.id === params.photoId);
+      if (index >= 0) list.splice(index, 1);
+    }
     return new HttpResponse(null, { status: 204 });
   }),
 

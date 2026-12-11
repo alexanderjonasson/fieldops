@@ -4,6 +4,7 @@ import { ApiError } from "./api-error";
 
 type RequestOptions<T extends z.ZodType> = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
+  /** JSON, or a Blob such as a photo. */
   body?: unknown;
   /** Response schema from the contract. Parsing catches API drift early. */
   schema?: T;
@@ -29,11 +30,14 @@ export async function apiClient<T extends z.ZodType = z.ZodUnknown>(
   path: string,
   { method = "GET", body, schema, signal }: RequestOptions<T> = {},
 ): Promise<z.infer<T>> {
+  // A Blob (a photo) is sent as it is, with its own type. Everything else is JSON.
+  const raw = body instanceof Blob;
   const response = await fetch(`/api/v1${path}`, {
     method,
     credentials: "same-origin",
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers:
+      body === undefined ? undefined : { "Content-Type": raw ? body.type : "application/json" },
+    body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
     signal,
   });
 

@@ -1,4 +1,6 @@
 import { meResponseSchema, type DemoRole, type DemoSwitchInput } from "@fieldops/shared";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { meQueryKey } from "@/features/session/use-me";
 import { apiClient } from "@/shared/api/api-client";
 import { ApiError } from "@/shared/api/api-error";
 
@@ -14,6 +16,15 @@ export const switchDemoRole = (role: DemoRole) =>
 export const startDemo = async (role: DemoRole) => {
   const me = await apiClient("/demo", { method: "POST", schema: meResponseSchema });
   return me.role === role ? me : switchDemoRole(role);
+};
+
+/** Starts a demo as the chosen role. The app replaces the current page once the session is cached. */
+export const useStartDemo = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: startDemo,
+    onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+  });
 };
 
 export const demoFailureMessage = (error: unknown) =>

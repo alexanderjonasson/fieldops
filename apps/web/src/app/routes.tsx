@@ -4,7 +4,7 @@ import { AuthLayout } from "@/features/auth/auth-layout";
 import { SignInPage } from "@/features/auth/sign-in-page";
 import { SignUpPage } from "@/features/auth/sign-up-page";
 import { PageLoading, PlaceholderPage } from "@/shared/ui/page";
-import { navItems, staff } from "./navigation";
+import { navItems, panel, staff } from "./navigation";
 import {
   AcceptInvitationPage,
   CreateWorkOrderPage,
@@ -39,12 +39,12 @@ const pages: Record<string, ReactNode> = {
 // Child routes rendered in a page's <Outlet />, such as a panel over a list.
 const pageChildren: Record<string, RouteObject[]> = {
   "/customers": [
-    { path: "new", element: <CustomerFormSheet /> },
-    { path: ":id/edit", element: <CustomerFormSheet /> },
+    { path: "new", element: <CustomerFormSheet />, handle: panel },
+    { path: ":id/edit", element: <CustomerFormSheet />, handle: panel },
   ],
-  "/machines": [{ path: "new", element: <MachineFormSheet /> }],
-  "/members": [{ path: "invite", element: <InviteSheet /> }],
-  "/portal": [{ path: "request", element: <ServiceRequestSheet /> }],
+  "/machines": [{ path: "new", element: <MachineFormSheet />, handle: panel }],
+  "/members": [{ path: "invite", element: <InviteSheet />, handle: panel }],
+  "/portal": [{ path: "request", element: <ServiceRequestSheet />, handle: panel }],
 };
 
 // Which task builds each remaining page. Move it to `pages` when that task lands.
@@ -113,7 +113,7 @@ export const routes: RouteObject[] = [
             <MachineDetailPage />
           </RequireRole>
         ),
-        children: [{ path: "edit", element: <MachineFormSheet /> }],
+        children: [{ path: "edit", element: <MachineFormSheet />, handle: panel }],
       },
       { path: "*", element: <NotFound /> },
     ],

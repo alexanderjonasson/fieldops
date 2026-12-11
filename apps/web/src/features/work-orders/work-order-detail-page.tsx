@@ -20,8 +20,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormAlert } from "@/features/auth/form-alert";
+import { PhotoSection } from "@/features/photos/photo-section";
 import { useMe } from "@/features/session/use-me";
 import { ApiError, isVersionConflict } from "@/shared/api/api-error";
+import { BackLink } from "@/shared/ui/back-link";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { statusLabel } from "@/shared/ui/status-label";
 import { useChecklist, useTransitionWorkOrder, useWorkOrder, useWorkOrderEvents } from "./api";
@@ -71,7 +73,7 @@ export function WorkOrderDetailPage() {
     const notFound = order.error instanceof ApiError && order.error.status === 404;
     return (
       <div className="grid gap-4">
-        <BackLink />
+        <BackToList />
         <h1 className="text-2xl font-semibold">
           {notFound ? "Work order not found" : "Could not load the work order"}
         </h1>
@@ -90,18 +92,21 @@ export function WorkOrderDetailPage() {
 }
 
 /** Back to the list this role came from: technicians have no access to the full list. */
-function BackLink() {
+function BackToList() {
   const { data: me } = useMe();
   const [to, label] =
     me?.role === "technician" ? ["/my-orders", "My orders"] : ["/orders", "Work orders"];
   return (
-    <Link
+    <BackLink
       to={to}
-      className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      className="group inline-flex w-fit items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
     >
-      <ArrowLeft className="size-4" aria-hidden="true" />
+      <ArrowLeft
+        className="size-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
       {label}
-    </Link>
+    </BackLink>
   );
 }
 
@@ -154,87 +159,130 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
 
   return (
     <div className="grid gap-6">
-      <BackLink />
+      <BackToList />
 
-      <header className="grid gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="grid min-w-0 gap-2">
           <h1
             ref={headingRef}
             tabIndex={-1}
+            // The number sits on its own line; the name keeps "WO-1001 · Title" for screen readers.
+            aria-label={`${order.number} · ${order.title}`}
             className="text-2xl font-semibold tracking-tight outline-none"
           >
-            {order.number} · {order.title}
+            <span className="block font-mono text-sm font-normal tracking-normal text-muted-foreground">
+              {order.number}
+            </span>
+            {order.title}
           </h1>
-          <StatusBadge status={order.status} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <StatusBadge status={order.status} />
+            {order.source === "CUSTOMER" ? (
+              <Badge variant="secondary">Customer request</Badge>
+            ) : null}
+            <span>
+              {order.source === "CUSTOMER" ? "Requested in the portal" : "Created"}{" "}
+              {formatDateTime(order.createdAt)}
+            </span>
+            {order.priority === "HIGH" || order.priority === "URGENT" ? (
+              <span className="font-medium text-destructive">
+                {priorityLabel[order.priority]} priority
+              </span>
+            ) : null}
+          </div>
           <p role="status" className="sr-only">
             {changed ? `Status changed to ${statusLabel[changed.status]}` : ""}
           </p>
-          {order.source === "CUSTOMER" ? <Badge variant="secondary">Customer request</Badge> : null}
         </div>
-        <p className="text-sm text-muted-foreground">
-          {order.source === "CUSTOMER" ? "Requested in the portal" : "Created"}{" "}
-          {formatDateTime(order.createdAt)}
-        </p>
-
-        {transition.error ? <TransitionError error={transition.error} /> : null}
-        <VersionConflictDialog error={transition.error} onReload={transition.reset} />
 
         {statusActions.length > 0 || actions.includes("cancel") ? (
-          <div ref={actionsRef} className="flex flex-wrap gap-2">
-            {statusActions.map((action, index) => (
-              <Button
-                key={action}
-                variant={index === 0 ? "default" : "outline"}
-                disabled={transition.isPending || (action === "complete" && openItems > 0)}
-                aria-describedby={
-                  action === "complete" && openItems > 0 ? "complete-blocked" : undefined
-                }
-                onClick={() => run(action)}
-              >
-                {actionLabel[action]}
-              </Button>
-            ))}
-            {actions.includes("cancel") ? (
-              <CancelButton disabled={transition.isPending} onConfirm={() => run("cancel")} />
+          <div className="grid justify-items-start gap-2 sm:justify-items-end">
+            <div ref={actionsRef} className="flex flex-wrap gap-2 sm:flex-row-reverse">
+              {statusActions.map((action, index) => {
+                const blocked = action === "complete" && openItems > 0;
+                return (
+                  <Button
+                    key={action}
+                    // A blocked main action goes quiet instead of showing a faded yellow button.
+                    variant={index === 0 && !blocked ? "default" : "outline"}
+                    disabled={transition.isPending || blocked}
+                    aria-describedby={blocked ? "complete-blocked" : undefined}
+                    onClick={() => run(action)}
+                  >
+                    {actionLabel[action]}
+                  </Button>
+                );
+              })}
+              {actions.includes("cancel") ? (
+                <CancelButton disabled={transition.isPending} onConfirm={() => run("cancel")} />
+              ) : null}
+            </div>
+            {statusActions.includes("complete") && openItems > 0 ? (
+              <p id="complete-blocked" className="text-sm text-muted-foreground">
+                Finish the checklist to mark the order completed ({openItems} left).
+              </p>
             ) : null}
           </div>
         ) : null}
-        {statusActions.includes("complete") && openItems > 0 ? (
-          <p id="complete-blocked" className="text-sm text-muted-foreground">
-            Finish the checklist to mark the order completed ({openItems} left).
-          </p>
-        ) : null}
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <div className="grid content-start gap-6">
-          <section aria-labelledby="details-heading" className="rounded-lg border p-4">
-            <h2 id="details-heading" className="mb-3 font-semibold">
-              Details
+      {transition.error ? <TransitionError error={transition.error} /> : null}
+      <VersionConflictDialog error={transition.error} onReload={transition.reset} />
+
+      <dl className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 xl:grid-cols-4">
+        <Fact term="Customer">
+          {office ? (
+            <Link
+              to={`/orders?customerId=${order.customer.id}`}
+              className="rounded-sm font-medium underline underline-offset-4 outline-none hover:decoration-2 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {order.customer.name}
+            </Link>
+          ) : (
+            <span className="font-medium">{order.customer.name}</span>
+          )}
+          {order.customer.address ? (
+            <span className="block text-sm text-muted-foreground">{order.customer.address}</span>
+          ) : null}
+        </Fact>
+        <Fact term="Machine">
+          {order.machine ? (
+            <Link
+              to={`/machines/${order.machine.id}`}
+              className="rounded-sm underline underline-offset-4 outline-none hover:decoration-2 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {order.machine.name}
+            </Link>
+          ) : (
+            "None"
+          )}
+        </Fact>
+        <Fact term="Scheduled">
+          {order.scheduledFor ? formatDateTime(order.scheduledFor) : "Not scheduled"}
+        </Fact>
+        <Fact term="Assignee">
+          <span className="flex flex-wrap items-center gap-2">
+            {order.assignee?.name ?? "Unassigned"}
+            {canAssign ? <AssignDialog order={order} /> : null}
+          </span>
+        </Fact>
+      </dl>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="divide-y rounded-lg border bg-card">
+          <section aria-labelledby="description-heading" className="p-5">
+            <h2 id="description-heading" className="mb-2 font-semibold">
+              Description
             </h2>
-            <dl className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-              <Detail term="Customer">
-                {order.customer.name}
-                {order.customer.address ? (
-                  <span className="block text-muted-foreground">{order.customer.address}</span>
-                ) : null}
-              </Detail>
-              <Detail term="Machine">{order.machine?.name ?? "None"}</Detail>
-              <Detail term="Priority">{priorityLabel[order.priority]}</Detail>
-              <Detail term="Scheduled">
-                {order.scheduledFor ? formatDateTime(order.scheduledFor) : "Not scheduled"}
-              </Detail>
-              <Detail term="Assignee">
-                <span className="flex flex-wrap items-center gap-3">
-                  {order.assignee?.name ?? "Unassigned"}
-                  {canAssign ? <AssignDialog order={order} /> : null}
-                </span>
-              </Detail>
-              <Detail term="Description">
-                <span className="whitespace-pre-line">{order.description || "No description"}</span>
-              </Detail>
-            </dl>
+            <p className="whitespace-pre-line">{order.description || "No description"}</p>
           </section>
+
+          <PhotoSection
+            path={`/work-orders/${order.id}/photos`}
+            hint="Add photos of the fault and of the finished job."
+            canAdd={office || isAssignee}
+            userId={me?.user.id}
+          />
 
           <ChecklistSection
             workOrderId={order.id}
@@ -256,12 +304,12 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
   );
 }
 
-function Detail({ term, children }: { term: string; children: ReactNode }) {
+function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <>
-      <dt className="text-sm text-muted-foreground">{term}</dt>
+    <div className="grid content-start gap-1 bg-card px-4 py-3">
+      <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
       <dd>{children}</dd>
-    </>
+    </div>
   );
 }
 
@@ -317,23 +365,27 @@ function Timeline({ orderId }: { orderId: string }) {
   const events = useWorkOrderEvents(orderId);
 
   return (
-    <section aria-labelledby="timeline-heading" className="rounded-lg border p-4">
-      <h2 id="timeline-heading" className="mb-3 font-semibold">
-        Timeline
+    <section aria-labelledby="timeline-heading" className="rounded-lg border bg-card p-5">
+      <h2 id="timeline-heading" className="mb-4 font-semibold">
+        Activity
       </h2>
       {events.isPending ? <Skeleton className="h-24 w-full" /> : null}
       {events.isError ? (
-        <p className="text-sm text-muted-foreground">Could not load the timeline.</p>
+        <p className="text-sm text-muted-foreground">Could not load the activity.</p>
       ) : null}
       {events.data ? (
-        <ol className="grid gap-3">
+        <ol className="relative grid gap-4 before:absolute before:top-2 before:bottom-2 before:left-[3px] before:w-px before:bg-border">
           {events.data.map((event) => (
-            <li key={event.id} className="grid gap-0.5 border-l-2 pl-3">
-              <span className="text-sm text-muted-foreground">
-                <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time> ·{" "}
-                {event.actor.name}
+            <li key={event.id} className="relative grid gap-0.5 pl-5">
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 left-0 size-[7px] rounded-full bg-muted-foreground/60"
+              />
+              <span className="text-sm">{describe(event)}</span>
+              <span className="text-xs text-muted-foreground">
+                {event.actor.name} ·{" "}
+                <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
               </span>
-              <span>{describe(event)}</span>
             </li>
           ))}
         </ol>

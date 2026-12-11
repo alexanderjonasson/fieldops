@@ -51,7 +51,7 @@ function RequestSent({ number }: { number: string }) {
     <div
       ref={ref}
       tabIndex={-1}
-      className="mb-4 flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="mb-4 flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <p>
@@ -67,10 +67,10 @@ const orderLink = (order: PortalOrderSummary) => `/portal/orders/${order.id}`;
 /** From 768 px. Below that the same orders are cards. */
 function OrderTable({ orders }: { orders: PortalOrderSummary[] }) {
   return (
-    <div className="hidden overflow-x-auto rounded-lg border md:block">
+    <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
       <table className="w-full text-sm">
         <caption className="sr-only">Orders</caption>
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="border-b bg-muted/60 text-left text-xs tracking-wide text-muted-foreground uppercase">
           <tr>
             <th scope="col" className="px-4 py-2 font-medium">
               Number
@@ -92,7 +92,7 @@ function OrderTable({ orders }: { orders: PortalOrderSummary[] }) {
         <tbody>
           {orders.map((order) => (
             // The title link stretches over the row: one click target, one tab stop.
-            <tr key={order.id} className="relative border-t hover:bg-muted/40">
+            <tr key={order.id} className="relative border-t transition-colors hover:bg-muted/40">
               <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{order.number}</td>
               <td className="px-4 py-3 font-medium">
                 <Link
@@ -120,7 +120,7 @@ function OrderCards({ orders }: { orders: PortalOrderSummary[] }) {
     <ul className="grid gap-3 md:hidden" aria-label="Orders">
       {orders.map((order) => (
         <li key={order.id}>
-          <article className="relative grid gap-2 rounded-lg border p-4 hover:bg-muted/40 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+          <article className="relative grid gap-2 rounded-lg border bg-card p-4 transition-colors hover:border-foreground/25 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
             <div className="flex items-start justify-between gap-3">
               <p className="font-mono text-xs text-muted-foreground">{order.number}</p>
               <PortalStatusBadge status={order.status} />

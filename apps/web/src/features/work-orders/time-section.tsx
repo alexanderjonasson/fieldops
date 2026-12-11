@@ -44,7 +44,7 @@ export function TimeSection({ workOrderId, userId, canLog }: TimeSectionProps) {
   };
 
   return (
-    <section aria-labelledby="time-heading" className="rounded-lg border p-4">
+    <section aria-labelledby="time-heading" className="p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="time-heading" ref={heading} tabIndex={-1} className="font-semibold outline-none">
           Time{" "}
@@ -76,18 +76,40 @@ export function TimeSection({ workOrderId, userId, canLog }: TimeSectionProps) {
       ) : null}
 
       {entries.data && entries.data.items.length > 0 ? (
-        <ul className="grid gap-1">
-          {entries.data.items.map((entry) => (
-            <TimeRow
-              key={entry.id}
-              entry={entry}
-              canRemove={canLog && entry.user.id === userId}
-              onRemove={() =>
-                remove.mutate(entry.id, { onSuccess: () => heading.current?.focus() })
-              }
-            />
-          ))}
-        </ul>
+        <table className="w-full text-sm">
+          <caption className="sr-only">Logged time</caption>
+          <thead className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
+            <tr>
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Date
+              </th>
+              <th scope="col" className="py-2 pr-3 font-medium">
+                Technician
+              </th>
+              <th scope="col" className="hidden py-2 pr-3 font-medium sm:table-cell">
+                Note
+              </th>
+              <th scope="col" className="py-2 pr-3 text-right font-medium">
+                Time
+              </th>
+              <th scope="col" className="w-10">
+                <span className="sr-only">Remove</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {entries.data.items.map((entry) => (
+              <TimeRow
+                key={entry.id}
+                entry={entry}
+                canRemove={canLog && entry.user.id === userId}
+                onRemove={() =>
+                  remove.mutate(entry.id, { onSuccess: () => heading.current?.focus() })
+                }
+              />
+            ))}
+          </tbody>
+        </table>
       ) : null}
     </section>
   );
@@ -102,24 +124,35 @@ function TimeRow({
   canRemove: boolean;
   onRemove: () => void;
 }) {
-  const summary = `${day.format(new Date(entry.workedOn))} · ${entry.user.name} · ${formatMinutes(entry.minutes)}`;
   return (
-    <li className="flex min-h-11 items-center gap-3 text-sm">
-      <span className="flex-1">
-        <time dateTime={entry.workedOn}>{summary}</time>
-        {entry.note ? <span className="text-muted-foreground"> · {entry.note}</span> : null}
-      </span>
-      {canRemove ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Remove ${formatMinutes(entry.minutes)} on ${day.format(new Date(entry.workedOn))}`}
-          onClick={onRemove}
-        >
-          <X aria-hidden="true" />
-        </Button>
-      ) : null}
-    </li>
+    <tr>
+      <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+        <time dateTime={entry.workedOn}>{day.format(new Date(entry.workedOn))}</time>
+      </td>
+      <td className="py-2 pr-3">
+        {entry.user.name}
+        {/* On a phone the note sits under the name instead of in its own column. */}
+        {entry.note ? (
+          <span className="block text-muted-foreground sm:hidden">{entry.note}</span>
+        ) : null}
+      </td>
+      <td className="hidden py-2 pr-3 text-muted-foreground sm:table-cell">{entry.note}</td>
+      <td className="py-2 pr-3 text-right font-medium whitespace-nowrap tabular-nums">
+        {formatMinutes(entry.minutes)}
+      </td>
+      <td className="py-1 text-right">
+        {canRemove ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Remove ${formatMinutes(entry.minutes)} on ${day.format(new Date(entry.workedOn))}`}
+            onClick={onRemove}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        ) : null}
+      </td>
+    </tr>
   );
 }
 

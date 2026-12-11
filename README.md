@@ -10,11 +10,13 @@ React · TypeScript · Express · PostgreSQL · Prisma · Better Auth · TanStac
 
 ![Work order list](docs/screenshots/work-orders.png)
 
-| Work order with checklist and timeline         | Technician on a phone                                          |
-| ---------------------------------------------- | -------------------------------------------------------------- |
-| ![Work order](docs/screenshots/work-order.png) | ![My orders on a phone](docs/screenshots/my-orders-mobile.png) |
-| **Machine with service history**               | **Landing page**                                               |
-| ![Machine page](docs/screenshots/machine.png)  | ![Landing page](docs/screenshots/landing.png)                  |
+| Work order with checklist and timeline          | Technician on a phone                                            |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| ![Work order](docs/screenshots/work-order.png)  | ![My orders on a phone](docs/screenshots/my-orders-mobile.png)   |
+| **Machine with hours and service history**      | **Landing page**                                                 |
+| ![Machine page](docs/screenshots/machine.png)   | ![Landing page](docs/screenshots/landing.png)                    |
+| **Customer portal**                             | **Dark mode**                                                    |
+| ![Customer portal](docs/screenshots/portal.png) | ![Work order in dark mode](docs/screenshots/work-order-dark.png) |
 
 ## What it does
 

@@ -9,8 +9,13 @@ import { ApiError } from "@/shared/api/api-error";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { historyPageSize, useMachine, useMachineHistory } from "./api";
 import { ArchivedBanner } from "./archived-banner";
-import { formatDay, formatPlainDate } from "./format";
+import { cn } from "@/lib/utils";
+import { formatDay, formatHours, formatPlainDate } from "./format";
+import { ServiceDueFlag } from "./service-due-flag";
+import { PhotoSection } from "@/features/photos/photo-section";
+import { useMe } from "@/features/session/use-me";
 import { useCanEditMachines } from "./use-can-edit-machines";
+import { BackLink } from "@/shared/ui/back-link";
 
 /** /machines/:id: details, counters and service history (docs/design/machine-detail.svg). */
 export function MachineDetailPage() {
@@ -66,9 +71,9 @@ function Breadcrumb({ machine }: { machine?: MachineDetail }) {
     <nav aria-label="Breadcrumb">
       <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
         <li>
-          <Link to="/machines" className="hover:text-foreground hover:underline">
+          <BackLink to="/machines" className="hover:text-foreground hover:underline">
             Machines
-          </Link>
+          </BackLink>
         </li>
         {machine ? (
           <>
@@ -98,6 +103,7 @@ function Breadcrumb({ machine }: { machine?: MachineDetail }) {
 
 function MachineView({ machine }: { machine: MachineDetail }) {
   const canEdit = useCanEditMachines();
+  const { data: me } = useMe();
   const newOrderPath = `/orders/new?${new URLSearchParams({
     customerId: machine.customer.id,
     machineId: machine.id,
@@ -141,58 +147,64 @@ function MachineView({ machine }: { machine: MachineDetail }) {
         <ArchivedBanner machine={machine} archivedAt={machine.archivedAt} canRestore={canEdit} />
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <div className="grid content-start gap-6">
-          <section aria-labelledby="details-heading" className="rounded-lg border p-4">
-            <h2 id="details-heading" className="mb-3 font-semibold">
-              Details
-            </h2>
-            <dl className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-              <Detail term="Customer">{machine.customer.name}</Detail>
-              <Detail term="Model">{machine.model ?? "–"}</Detail>
-              <Detail term="Serial number">{machine.serialNumber ?? "–"}</Detail>
-              <Detail term="Location">{machine.location ?? "–"}</Detail>
-              <Detail term="Installed">
-                {machine.installedOn ? formatPlainDate(machine.installedOn) : "–"}
-              </Detail>
-              <Detail term="Notes">
-                <span className="whitespace-pre-line">{machine.notes ?? "–"}</span>
-              </Detail>
-            </dl>
-          </section>
+      <section aria-labelledby="details-heading">
+        <h2 id="details-heading" className="sr-only">
+          Details
+        </h2>
+        <dl className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          <Detail term="Customer">{machine.customer.name}</Detail>
+          <Detail term="Model">{machine.model ?? "–"}</Detail>
+          <Detail term="Serial number">{machine.serialNumber ?? "–"}</Detail>
+          <Detail term="Location">{machine.location ?? "–"}</Detail>
+          <Detail term="Installed">
+            {machine.installedOn ? formatPlainDate(machine.installedOn) : "–"}
+          </Detail>
+          <Detail term="Last service">
+            {machine.lastServiceAt ? formatDay(machine.lastServiceAt) : "Never"}
+          </Detail>
+          <Detail term="Hours">
+            {machine.hourMeter === null ? "–" : formatHours(machine.hourMeter)}
+            {machine.nextServiceHours === null ? null : (
+              <span className="block text-sm text-muted-foreground">
+                Next service at {formatHours(machine.nextServiceHours)}
+              </span>
+            )}
+            <ServiceDueFlag machine={machine} />
+          </Detail>
+          <Detail term="Open orders">{String(machine.openOrderCount)}</Detail>
+          <Detail term="Notes" className="sm:col-span-2 lg:col-span-4">
+            <span className="whitespace-pre-line">{machine.notes ?? "–"}</span>
+          </Detail>
+        </dl>
+      </section>
 
-          <History machineId={machine.id} />
-        </div>
-
-        <section
-          aria-label="Summary"
-          className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1"
-        >
-          <Counter label="Open orders" value={String(machine.openOrderCount)} />
-          <Counter
-            label="Last service"
-            value={machine.lastServiceAt ? formatDay(machine.lastServiceAt) : "Never"}
-          />
-        </section>
+      <div className="rounded-lg border bg-card">
+        <PhotoSection
+          path={`/machines/${machine.id}/photos`}
+          hint="Add photos of the machine, its rating plate and where it stands."
+          canAdd={canEdit && !machine.archivedAt}
+          userId={me?.user.id}
+        />
       </div>
+
+      <History machineId={machine.id} />
     </div>
   );
 }
 
-function Detail({ term, children }: { term: string; children: ReactNode }) {
+function Detail({
+  term,
+  className,
+  children,
+}: {
+  term: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <>
-      <dt className="text-sm text-muted-foreground">{term}</dt>
+    <div className={cn("grid content-start gap-1 bg-card px-4 py-3", className)}>
+      <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
       <dd>{children}</dd>
-    </>
-  );
-}
-
-function Counter({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold">{value}</p>
     </div>
   );
 }
@@ -243,11 +255,11 @@ function History({ machineId }: { machineId: string }) {
 
     return (
       <>
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-lg border bg-card">
           {items.map((item) => (
             <li
               key={item.id}
-              className="relative p-3 hover:bg-muted/40 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              className="relative p-3 transition-colors hover:bg-muted/40 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <Link

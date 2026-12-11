@@ -14,6 +14,8 @@ const row: MachineRow = {
   location: null,
   installedOn: new Date("2022-03-15"),
   notes: null,
+  hourMeter: null,
+  nextServiceHours: null,
   archivedAt: null,
   workOrders: [{ completedAt: new Date("2026-10-02T14:00:00Z") }],
   createdAt: new Date("2026-12-01T10:00:00Z"),
@@ -59,12 +61,16 @@ describe("machine service", () => {
       location: "",
       installedOn: "",
       notes: "Filter changed",
+      hourMeter: "2460",
+      nextServiceHours: "",
     });
 
     expect(repository.update).toHaveBeenCalledWith("org1", "m1", {
       location: null,
       installedOn: null,
       notes: "Filter changed",
+      hourMeter: 2460,
+      nextServiceHours: null,
     });
     expect(repository.findCustomer).not.toHaveBeenCalled();
   });

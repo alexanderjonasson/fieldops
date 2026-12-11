@@ -1,22 +1,28 @@
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay } from "@/features/machines/format";
+import { PhotoSection } from "@/features/photos/photo-section";
+import { useMe } from "@/features/session/use-me";
 import { ApiError } from "@/shared/api/api-error";
 import { usePortalOrder } from "./api";
 import { PortalStatusBadge } from "./portal-status-badge";
+import { BackLink } from "@/shared/ui/back-link";
 
-function BackLink() {
+function BackToOrders() {
   return (
-    <Link
+    <BackLink
       to="/portal/orders"
-      className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      className="group inline-flex w-fit items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
     >
-      <ChevronLeft aria-hidden="true" className="size-4" />
+      <ArrowLeft
+        aria-hidden="true"
+        className="size-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none"
+      />
       My orders
-    </Link>
+    </BackLink>
   );
 }
 
@@ -27,6 +33,7 @@ function BackLink() {
 export function PortalOrderPage() {
   const { id = "" } = useParams();
   const order = usePortalOrder(id);
+  const { data: me } = useMe();
 
   if (order.isPending) {
     return (
@@ -43,7 +50,7 @@ export function PortalOrderPage() {
     const notFound = order.error instanceof ApiError && order.error.status === 404;
     return (
       <div className="grid gap-4">
-        <BackLink />
+        <BackToOrders />
         <h1 className="text-2xl font-semibold">
           {notFound ? "Order not found" : "Could not load the order"}
         </h1>
@@ -68,7 +75,7 @@ export function PortalOrderPage() {
   return (
     <article className="grid max-w-2xl gap-6">
       <div className="grid gap-2">
-        <BackLink />
+        <BackToOrders />
         <p className="font-mono text-sm text-muted-foreground">{number}</p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
@@ -76,32 +83,41 @@ export function PortalOrderPage() {
         </div>
       </div>
 
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 text-sm sm:grid-cols-2">
+      <dl className="flex flex-wrap divide-x rounded-lg border bg-card">
         <Field label="Machine">{machine?.name ?? "No machine"}</Field>
         <Field label="Received">{formatDay(createdAt)}</Field>
         <Field label="Last update">{formatDay(updatedAt)}</Field>
         {completedAt ? <Field label="Completed">{formatDay(completedAt)}</Field> : null}
       </dl>
 
-      <section aria-labelledby="description-heading" className="grid gap-2">
-        <h2 id="description-heading" className="font-medium">
-          Description
-        </h2>
-        {description ? (
-          <p className="whitespace-pre-line">{description}</p>
-        ) : (
-          <p className="text-muted-foreground">No description.</p>
-        )}
-      </section>
+      <div className="divide-y rounded-lg border bg-card">
+        <section aria-labelledby="description-heading" className="grid gap-2 p-5">
+          <h2 id="description-heading" className="font-semibold">
+            Description
+          </h2>
+          {description ? (
+            <p className="whitespace-pre-line">{description}</p>
+          ) : (
+            <p className="text-muted-foreground">No description.</p>
+          )}
+        </section>
+
+        <PhotoSection
+          path={`/portal/orders/${order.data.id}/photos`}
+          hint="Add photos of the fault, so the technician brings the right parts."
+          canAdd
+          userId={me?.user.id}
+        />
+      </div>
     </article>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid gap-0.5">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{children}</dd>
+    <div className="grid min-w-36 flex-1 gap-1 px-4 py-3">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }

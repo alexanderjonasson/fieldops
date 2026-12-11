@@ -50,7 +50,7 @@ const organizationId = crypto.randomUUID();
 const hash = await hashPassword(password);
 
 await prisma.organization.create({
-  data: { id: organizationId, name: "Nordic Service AB", slug: SEED_SLUG },
+  data: { id: organizationId, name: "Norrland Maskinservice AB", slug: SEED_SLUG },
 });
 await insertSeedData(organizationId, data);
 // Better Auth's email and password sign-in reads the hash from the "credential" account.

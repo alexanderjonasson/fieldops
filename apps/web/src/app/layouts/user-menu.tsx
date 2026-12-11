@@ -11,9 +11,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOut } from "@/features/auth/auth-api";
+import { cn } from "@/lib/utils";
+import { Initials } from "@/shared/ui/initials";
 import { roleLabel } from "../navigation";
 
-export function UserMenu({ me }: { me: MeResponse }) {
+export function UserMenu({
+  me,
+  className,
+  onDark = false,
+  compact = false,
+}: {
+  me: MeResponse;
+  className?: string;
+  /** On the dark sidebar or top bar. */
+  onDark?: boolean;
+  /** Only the initials, for the narrow mobile top bar. */
+  compact?: boolean;
+}) {
   const queryClient = useQueryClient();
 
   const onSignOut = async () => {
@@ -26,9 +40,30 @@ export function UserMenu({ me }: { me: MeResponse }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="max-w-full justify-between gap-2">
-          <span className="truncate">{me.user.name}</span>
-          <ChevronDown aria-hidden="true" />
+        <Button
+          variant="ghost"
+          className={cn(
+            "h-auto max-w-full justify-start gap-2 px-2 py-1.5",
+            onDark &&
+              "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+            className,
+          )}
+        >
+          <Initials
+            name={me.user.name}
+            className="size-7 bg-primary text-xs text-primary-foreground"
+          />
+          {compact ? (
+            <span className="sr-only">{me.user.name}</span>
+          ) : (
+            <>
+              <span className="min-w-0 flex-1 text-left">
+                <span className="block truncate text-sm font-medium">{me.user.name}</span>
+                <span className="block truncate text-xs opacity-70">{roleLabel[me.role]}</span>
+              </span>
+              <ChevronDown aria-hidden="true" className="opacity-70" />
+            </>
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

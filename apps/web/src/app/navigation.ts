@@ -42,3 +42,8 @@ export const roleLabel: Record<Role, string> = {
   technician: "Technician",
   customer: "Customer",
 };
+
+/** Route handle for child routes that open as a panel over their page, such as "Edit customer". */
+export const panel = { panel: true };
+
+export const isPanel = (handle: unknown) => (handle as typeof panel | undefined)?.panel === true;

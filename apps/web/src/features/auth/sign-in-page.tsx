@@ -1,8 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
+import type { DemoRole } from "@fieldops/shared";
+import { Loader2 } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { demoFailureMessage, useStartDemo } from "@/features/demo/demo-api";
 import { meQueryOptions } from "@/features/session/use-me";
 import { FormField } from "@/shared/ui/form-field";
 import { signIn, SignInError } from "./auth-api";
@@ -90,6 +93,7 @@ export function SignInPage() {
           {mutation.isPending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
+      <DemoPicker />
       <p className="mt-6 text-sm text-muted-foreground">
         New to FieldOps?{" "}
         <Link to={signUpLink} className="font-medium text-foreground underline underline-offset-4">
@@ -97,5 +101,46 @@ export function SignInPage() {
         </Link>
       </p>
     </>
+  );
+}
+
+const demoRoles: [DemoRole, string][] = [
+  ["dispatcher", "Dispatcher"],
+  ["technician", "Technician"],
+  ["customer", "Customer"],
+];
+
+/** One click back into the demo, for visitors who signed out of it or never had an account. */
+function DemoPicker() {
+  const demo = useStartDemo();
+  return (
+    <section aria-labelledby="demo-heading" className="mt-8 border-t pt-6">
+      <h2 id="demo-heading" className="text-sm font-medium">
+        Or open the demo as
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        A new company with sample orders, no account needed.
+      </p>
+      {demo.isError ? (
+        <div className="mt-3">
+          <FormAlert>{demoFailureMessage(demo.error)}</FormAlert>
+        </div>
+      ) : null}
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {demoRoles.map(([role, label]) => (
+          <Button
+            key={role}
+            variant="outline"
+            disabled={demo.isPending}
+            onClick={() => demo.mutate(role)}
+          >
+            {demo.isPending && demo.variables === role ? (
+              <Loader2 aria-hidden="true" className="animate-spin" />
+            ) : null}
+            {label}
+          </Button>
+        ))}
+      </div>
+    </section>
   );
 }

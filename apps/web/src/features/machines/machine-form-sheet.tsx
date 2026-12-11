@@ -110,9 +110,17 @@ const readForm = (form: HTMLFormElement): Record<string, string> => {
     return typeof value === "string" ? value : "";
   };
   return Object.fromEntries(
-    ["customerId", "name", "model", "serialNumber", "location", "installedOn", "notes"].map(
-      (name) => [name, text(name)],
-    ),
+    [
+      "customerId",
+      "name",
+      "model",
+      "serialNumber",
+      "location",
+      "installedOn",
+      "hourMeter",
+      "nextServiceHours",
+      "notes",
+    ].map((name) => [name, text(name)]),
   );
 };
 
@@ -238,6 +246,26 @@ function MachineForm({ machine, onDone }: { machine?: Machine; onDone: OnDone })
         defaultValue={machine?.installedOn ?? ""}
         error={errors.installedOn}
       />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField
+          id="hourMeter"
+          name="hourMeter"
+          label="Hour meter"
+          inputMode="numeric"
+          hint="Engine hours, as last read"
+          defaultValue={machine?.hourMeter ?? ""}
+          error={errors.hourMeter}
+        />
+        <FormField
+          id="nextServiceHours"
+          name="nextServiceHours"
+          label="Next service at"
+          inputMode="numeric"
+          hint="Meter reading, e.g. 2500"
+          defaultValue={machine?.nextServiceHours ?? ""}
+          error={errors.nextServiceHours}
+        />
+      </div>
       <Field name="notes" label="Notes" error={errors.notes}>
         <Textarea
           id="notes"

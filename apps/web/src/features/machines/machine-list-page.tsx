@@ -11,7 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCustomerOptions } from "@/features/work-orders/api";
 import { PageHeader } from "@/shared/ui/page";
 import { useMachines } from "./api";
-import { formatDay } from "./format";
+import { formatDay, formatHours } from "./format";
+import { ServiceDueFlag } from "./service-due-flag";
 import { hasFilters, parseListQuery, toSearchParams } from "./list-query";
 import { useCanEditMachines } from "./use-can-edit-machines";
 
@@ -192,7 +193,7 @@ function ListBody({
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-10 text-center">
+    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-6">
       <p className="font-medium">{title}</p>
       {children}
     </div>
@@ -216,10 +217,10 @@ const lastService = (machine: Machine) =>
 /** From 768 px. Below that the same rows are cards. */
 function MachineTable({ machines }: { machines: Machine[] }) {
   return (
-    <div className="hidden overflow-x-auto rounded-lg border md:block">
+    <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
       <table className="w-full text-sm">
         <caption className="sr-only">Machines</caption>
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="border-b bg-muted/60 text-left text-xs tracking-wide text-muted-foreground uppercase">
           <tr>
             <th scope="col" className="px-4 py-2 font-medium">
               Name
@@ -233,12 +234,15 @@ function MachineTable({ machines }: { machines: Machine[] }) {
             <th scope="col" className="px-4 py-2 font-medium">
               Last service
             </th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">
+              Hours
+            </th>
           </tr>
         </thead>
         <tbody>
           {machines.map((machine) => (
             // The name link stretches over the row: one click target, one tab stop.
-            <tr key={machine.id} className="relative border-t hover:bg-muted/40">
+            <tr key={machine.id} className="relative border-t transition-colors hover:bg-muted/40">
               <td className="px-4 py-3 font-medium">
                 <MachineName
                   machine={machine}
@@ -248,6 +252,10 @@ function MachineTable({ machines }: { machines: Machine[] }) {
               <td className="px-4 py-3">{machine.model ?? "–"}</td>
               <td className="px-4 py-3">{machine.customer.name}</td>
               <td className="px-4 py-3 whitespace-nowrap">{lastService(machine)}</td>
+              <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                {machine.hourMeter === null ? "–" : formatHours(machine.hourMeter)}
+                <ServiceDueFlag machine={machine} className="ml-2" />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -262,7 +270,7 @@ function MachineCards({ machines }: { machines: Machine[] }) {
       {machines.map((machine) => (
         <li
           key={machine.id}
-          className="relative rounded-lg border p-4 hover:bg-muted/40 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+          className="relative rounded-lg border bg-card p-4 transition-colors hover:border-foreground/25 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
         >
           <p className="font-medium">
             <MachineName machine={machine} className="outline-none after:absolute after:inset-0" />
@@ -270,7 +278,11 @@ function MachineCards({ machines }: { machines: Machine[] }) {
           <p className="mt-1 text-sm text-muted-foreground">
             {[machine.customer.name, machine.model].filter(Boolean).join(" · ")}
           </p>
-          <p className="text-sm text-muted-foreground">Last service: {lastService(machine)}</p>
+          <p className="text-sm text-muted-foreground">
+            Last service: {lastService(machine)}
+            {machine.hourMeter === null ? null : ` · ${formatHours(machine.hourMeter)}`}
+          </p>
+          <ServiceDueFlag machine={machine} />
         </li>
       ))}
     </ul>

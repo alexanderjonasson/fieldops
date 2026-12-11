@@ -185,7 +185,7 @@ function ListBody({
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed p-10 text-center">
+    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-6">
       <p className="font-medium">{title}</p>
       {children}
     </div>
@@ -225,10 +225,10 @@ function CustomerName({
 /** From 768 px. Below that the same rows are cards (docs/design/customers.svg). */
 function CustomerTable({ customers, editPath }: { customers: Customer[]; editPath: EditPath }) {
   return (
-    <div className="hidden overflow-x-auto rounded-lg border md:block">
+    <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
       <table className="w-full text-sm">
         <caption className="sr-only">Customers</caption>
-        <thead className="bg-muted/50 text-left text-muted-foreground">
+        <thead className="border-b bg-muted/60 text-left text-xs tracking-wide text-muted-foreground uppercase">
           <tr>
             <th scope="col" className="px-4 py-2 font-medium">
               Name
@@ -249,7 +249,9 @@ function CustomerTable({ customers, editPath }: { customers: Customer[]; editPat
             // For staff the name link stretches over the row: one click target, one tab stop.
             <tr
               key={customer.id}
-              className={editPath ? "relative border-t hover:bg-muted/40" : "border-t"}
+              className={
+                editPath ? "relative border-t transition-colors hover:bg-muted/40" : "border-t"
+              }
             >
               <td className="px-4 py-3 font-medium">
                 <CustomerName
@@ -277,7 +279,7 @@ function CustomerCards({ customers, editPath }: { customers: Customer[]; editPat
           key={customer.id}
           className={
             editPath
-              ? "relative rounded-lg border p-4 hover:bg-muted/40 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              ? "relative rounded-lg border p-4 transition-colors hover:bg-muted/40 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
               : "rounded-lg border p-4"
           }
         >
