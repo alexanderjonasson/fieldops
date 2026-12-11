@@ -83,7 +83,7 @@ npx lighthouse https://fieldops-drab-three.vercel.app/sign-in                  #
 npx lighthouse https://fieldops-drab-three.vercel.app/sign-in --preset=desktop
 ```
 
-- **Which page:** `/sign-in`, the page every visitor lands on.
+- **Which pages:** `/`, the landing page, and `/sign-in`.
 - **Signed-in pages:** Lighthouse can't reach them without a session. Their code loads as separate chunks after sign-in (see code splitting below).
 - **Warm server:** call `/api/health` first, so a sleeping Render instance doesn't count.
 - **Chrome DevTools works too:** F12 → Lighthouse.
@@ -96,6 +96,19 @@ npx lighthouse https://fieldops-drab-three.vercel.app/sign-in --preset=desktop
 - **While a page loads,** `PageLoading` shows a skeleton inside the layout. The customer edit panel loads without a fallback, so the list behind it stays on screen.
 
 ## Results
+
+**2026-12-11, after the redesign (#157)**
+
+Production, Lighthouse 13.8, warm server.
+
+| Page       | Performance mobile | Performance desktop | Accessibility | Best practices | SEO |
+| ---------- | -----------------: | ------------------: | ------------: | -------------: | --: |
+| `/`        |   99 (median of 3) |                 100 |           100 |             92 | 100 |
+| `/sign-in` |                100 |                 100 |           100 |             92 | 100 |
+
+- **Landing page on mobile:** three runs scored 89, 99 and 100. The 89 came from a 541 ms task that Lighthouse attributes to no script, a cold start, not our code. LCP is 1.2 s, and nothing shifts (CLS 0).
+- **Best practices 96 → 92:** Lighthouse 13.8 also counts Chrome's "issues". Zod 4 checks once whether `new Function` is allowed, to compile faster validators, and our CSP blocks it. The check is caught and Zod falls back, so nothing breaks, but Chrome reports it as a CSP issue. `z.config({ jitless: true })` skips the check.
+- **Still left as before:** the expected 401 from the session check, no source maps in production, and about 150 ms of render-blocking CSS on mobile.
 
 **2026-12-08**
 

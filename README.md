@@ -92,7 +92,7 @@ flowchart LR
 - **CI** runs format, lint, typecheck, unit, integration and end-to-end tests and a bundle size budget on every pull request. A failing check blocks the merge.
 - **Security:** reviewed against a checklist, with findings fixed or tracked ([docs/security.md](docs/security.md)). Secret scanning, Dependabot and CodeQL are on.
 - **Accessibility:** keyboard pass, focus management in panels and dialogs, and axe on key pages in CI ([docs/accessibility.md](docs/accessibility.md)).
-- **Performance:** Lighthouse 100 on mobile and desktop for the public pages, the signed-in app split into lazy chunks, and an API timing script ([docs/performance.md](docs/performance.md)).
+- **Performance:** Lighthouse performance 99–100 on mobile and 100 on desktop for the public pages, the signed-in app split into lazy chunks, and an API timing script ([docs/performance.md](docs/performance.md)).
 
 ## Limits
 
