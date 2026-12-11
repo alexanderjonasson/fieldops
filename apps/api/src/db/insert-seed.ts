@@ -71,8 +71,8 @@ export const insertSeedData = async (organizationId: string, data: SeedData) => 
 };
 
 /**
- * Deletes organizations with everything in them, and the given users. Work orders, customers and
- * machines go first: their foreign keys block a plain cascade.
+ * Deletes organizations with everything in them, and the given users. Work orders, customers,
+ * machines and customer invitations go first: their foreign keys block a plain cascade.
  */
 export const deleteOrganizations = async (organizationIds: string[], userIds: string[]) => {
   const where = { organizationId: { in: organizationIds } };
@@ -81,6 +81,8 @@ export const deleteOrganizations = async (organizationIds: string[], userIds: st
     prisma.workOrder.deleteMany({ where }),
     prisma.customerAccess.deleteMany({ where }),
     prisma.machine.deleteMany({ where }),
+    // A customer invitation points at its customer without a cascade.
+    prisma.invitationCustomer.deleteMany({ where: { customer: where } }),
     prisma.customer.deleteMany({ where }),
     prisma.organization.deleteMany({ where: { id: { in: organizationIds } } }),
     prisma.user.deleteMany({ where: { id: { in: userIds } } }),
