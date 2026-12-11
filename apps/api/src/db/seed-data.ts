@@ -114,111 +114,158 @@ const people: [string, Role][] = [
   ["Noor Haddad", "technician"],
 ];
 
-const places = ["Lund", "Malmö", "Nordic", "Berg", "Sjöstad", "Ekhaga", "Granby", "Strand", "Vasa"];
-const places2 = ["Söder", "Norr", "Hamn", "Torg", "Park", "Skog", "Bro", "Kvarn", "Älv"];
+// Contractors, quarries and mines that run heavy machinery. Made-up names; the machine models
+// are real ones, so the demo reads like a service company for rigs and earthmovers.
+const regions = [
+  "Norrbotten",
+  "Kiruna",
+  "Bohus",
+  "Mälardalens",
+  "Bergslagens",
+  "Dalarnas",
+  "Västkust",
+  "Roslagens",
+  "Jämtlands",
+  "Vätterns",
+  "Sörmlands",
+  "Gällivare",
+];
 const businesses = [
-  "Bakery",
-  "Café",
-  "Hotel",
-  "Restaurant",
-  "Pizzeria",
-  "School Kitchen",
-  "Care Home",
-  "Patisserie",
-  "Bistro",
-  "Canteen",
+  "Bergteknik AB",
+  "Schakt AB",
+  "Entreprenad AB",
+  "Sprängteknik AB",
+  "Mark & Anläggning AB",
+  "Grus & Berg AB",
+  "Bergborrning AB",
+  "Infra AB",
+  "Stenkross AB",
+  "Gruvservice AB",
 ];
 const streets = [
-  "Storgatan",
-  "Kungsgatan",
-  "Drottninggatan",
-  "Hamngatan",
-  "Parkvägen",
-  "Skolgatan",
+  "Industrivägen",
+  "Verkstadsgatan",
+  "Bergsvägen",
+  "Grustagsvägen",
+  "Hamnvägen",
+  "Kraftverksvägen",
 ];
-const cities = ["Lund", "Malmö", "Helsingborg", "Ystad", "Landskrona", "Trelleborg"];
+const cities = [
+  "Kiruna",
+  "Gällivare",
+  "Luleå",
+  "Borlänge",
+  "Västerås",
+  "Uddevalla",
+  "Norrtälje",
+  "Östersund",
+];
 
-const machineTypes = [
-  {
-    name: "Oven",
-    models: ["Rational iCombi Pro 10-1/1", "Rational iCombi Pro 6-1/1", "Convotherm 4 easyTouch"],
-  },
-  {
-    name: "Dishwasher",
-    models: ["Hobart Profi FXL", "Winterhalter UC-M", "Electrolux Green&Clean"],
-  },
-  {
-    name: "Espresso machine",
-    models: ["La Marzocco Linea PB", "Victoria Arduino Eagle One", "Rancilio Classe 9"],
-  },
-  { name: "Mixer", models: ["Hobart HL600", "Bear Varimixer AR60", "KitchenAid Pro 6.9 L"] },
-  { name: "Fridge", models: ["Gram Superior 72", "Electrolux ecostore", "Porkka Future Plus"] },
-  { name: "Freezer", models: ["Gram Superior F 72", "Porkka Future F"] },
-  { name: "Ice machine", models: ["Scotsman AC 126", "Hoshizaki IM-45"] },
-  { name: "Fryer", models: ["Frifri Kwik", "Valentine EVO 2200"] },
-] as const;
+type MachineKind = "Drill rig" | "Underground rig" | "Excavator" | "Wheel loader" | "Hauler";
+const machineTypes: { name: string; model: string; kind: MachineKind; serial: string }[] = [
+  { name: "SmartROC T35", model: "Epiroc SmartROC T35", kind: "Drill rig", serial: "TMG" },
+  { name: "FlexiROC T15", model: "Epiroc FlexiROC T15 R", kind: "Drill rig", serial: "TMG" },
+  { name: "PowerROC T30", model: "Epiroc PowerROC T30", kind: "Drill rig", serial: "TMG" },
+  { name: "SmartROC D65", model: "Epiroc SmartROC D65", kind: "Drill rig", serial: "TMG" },
+  { name: "Boomer S2", model: "Epiroc Boomer S2", kind: "Underground rig", serial: "TMG" },
+  { name: "EC220E", model: "Volvo EC220E", kind: "Excavator", serial: "VCE" },
+  { name: "EC300E", model: "Volvo EC300E", kind: "Excavator", serial: "VCE" },
+  { name: "Cat 320", model: "Caterpillar 320", kind: "Excavator", serial: "CAT" },
+  { name: "Cat 336", model: "Caterpillar 336", kind: "Excavator", serial: "CAT" },
+  { name: "L120H", model: "Volvo L120H", kind: "Wheel loader", serial: "VCE" },
+  { name: "Cat 966", model: "Caterpillar 966 GC", kind: "Wheel loader", serial: "CAT" },
+  { name: "A30G", model: "Volvo A30G", kind: "Hauler", serial: "VCE" },
+];
 const locations = [
-  "Kitchen",
-  "Kitchen, back wall",
-  "Bakery floor",
-  "Bar",
-  "Dish room",
-  "Storage",
-  "Front counter",
+  "Quarry, bench 3",
+  "Quarry, crusher area",
+  "Tunnel site, E4 north",
+  "Road project 222",
+  "Gravel pit north",
+  "Mine, level 540",
+  "Contractor's workshop",
+  "Harbour expansion",
 ];
 
-const problems: Record<string, string[]> = {
-  Oven: [
-    "Does not reach temperature",
-    "Steam generator fault",
-    "Door seal worn",
-    "Error E34 on display",
-    "Fan noisy",
+const problems: Record<MachineKind, string[]> = {
+  "Drill rig": [
+    "Hydraulic leak on boom",
+    "Rock drill loses impact pressure",
+    "Feed beam hose worn",
+    "Compressor overheating",
+    "Rod handling system stuck",
+    "Dust collector clogged",
+    "Fault code on rig control system",
   ],
-  Dishwasher: [
-    "Leaking water",
-    "Rinse arm blocked",
-    "Does not drain",
-    "Detergent pump fault",
-    "Water not hot enough",
+  "Underground rig": [
+    "Boom does not hold position",
+    "Cable reel fault",
+    "Flushing water pressure too low",
+    "Rock drill loses impact pressure",
   ],
-  "Espresso machine": [
-    "Group head leaking",
-    "Low pressure",
-    "Grinder jammed",
-    "Steam wand blocked",
-    "Descaling",
+  Excavator: [
+    "Hydraulic leak on arm cylinder",
+    "Track tension low",
+    "Slew ring noise",
+    "Engine warning light on",
+    "AC not cooling in cab",
+    "Quick coupler does not lock",
   ],
-  Mixer: ["Gearbox noise", "Bowl lift stuck", "Display error E12", "Speed switch broken"],
-  Fridge: [
-    "Temperature too high",
-    "Compressor noisy",
-    "Ice on the evaporator",
-    "Door does not close",
+  "Wheel loader": [
+    "Brakes feel weak",
+    "Transmission shifts late",
+    "Bucket cylinder leaking",
+    "Engine warning light on",
   ],
-  Freezer: ["Alarm keeps sounding", "Temperature too high", "Door seal worn"],
-  "Ice machine": ["Makes no ice", "Water leak", "Cleaning"],
-  Fryer: ["Oil does not heat", "Thermostat fault", "Drain valve leaking"],
+  Hauler: ["Tipping body lifts slowly", "Tyre damage", "Retarder fault", "Engine warning light on"],
 };
-const routine = [
-  "Yearly service",
-  "Preventive maintenance",
-  "Safety inspection",
-  "Installation check",
+const routine = ["250 h service", "500 h service", "1000 h service", "Annual inspection"];
+// What the operator says on the phone, keyed by problem title.
+const reports: Record<string, string> = {
+  "Hydraulic leak on boom": "Oil dripping from the boom lift cylinder, about a litre per shift.",
+  "Rock drill loses impact pressure": "Penetration rate has dropped by half since Monday.",
+  "Feed beam hose worn": "Outer layer on the feed hose is worn through where it rubs the beam.",
+  "Compressor overheating":
+    "Compressor shuts down on high temperature after 20 minutes of drilling.",
+  "Rod handling system stuck": "Rod changer stops halfway when adding the third rod.",
+  "Dust collector clogged": "Heavy dust around the hole, cleaning the filters did not help.",
+  "Fault code on rig control system":
+    "Control system shows fault code 4012 and will not start drilling.",
+  "Boom does not hold position": "Boom slowly drops when the rig is idle.",
+  "Cable reel fault": "Cable reel does not wind in when tramming backwards.",
+  "Flushing water pressure too low": "Flushing pressure reads 8 bar, normally 15.",
+  "Hydraulic leak on arm cylinder": "Arm cylinder leaks at the rod seal, oil on the tracks.",
+  "Track tension low": "Left track sags and jumped off once yesterday.",
+  "Slew ring noise": "Grinding noise from the slew ring when turning left.",
+  "Engine warning light on": "Yellow engine warning on the display, no loss of power yet.",
+  "AC not cooling in cab": "AC blows warm air, operator cannot keep the windows shut.",
+  "Quick coupler does not lock": "Coupler warning stays on after locking the bucket.",
+  "Brakes feel weak": "Long stopping distance when loaded, worse downhill.",
+  "Transmission shifts late": "Shifts from 2nd to 3rd late and with a jerk.",
+  "Bucket cylinder leaking": "Bucket tilt cylinder leaking, bucket drops when parked.",
+  "Tipping body lifts slowly": "Body takes twice as long to tip as before.",
+  "Tyre damage": "Cut in the sidewall of the rear left tyre.",
+  "Retarder fault": "Retarder warning on the display, operator uses the brakes on the ramp.",
+};
+const machineStates = [
+  "Machine is parked until you have looked at it.",
+  "Still running, but we want it checked this week.",
+  "Operator can be reached on site from 06:30.",
+  "Machine stands by the site office.",
 ];
 const checklistLabels = [
-  "Check error log",
-  "Inspect seals",
-  "Clean filters",
-  "Test safety cut-out",
-  "Check water connection",
-  "Calibrate temperature",
-  "Replace worn parts",
-  "Test run with customer",
+  "Read out fault codes",
+  "Check hydraulic oil level",
+  "Inspect hoses and couplings",
+  "Replace engine oil and filter",
+  "Grease boom and feed",
+  "Check drill steel and bits",
+  "Test emergency stop",
+  "Test run with operator",
 ];
-const notes = ["Diagnosis", "Repair", "Travel", "Fitted new parts", "Test run", ""];
+const notes = ["Diagnosis", "Repair", "Travel to site", "Fitted new parts", "Test run", ""];
 
-/** "Malmö Söder Café" → "malmosodercafe": for made-up email domains. */
+/** "Kiruna Schakt AB" → "kirunaschaktab": for made-up email domains. */
 const slug = (text: string) =>
   text
     .normalize("NFKD")
@@ -293,18 +340,15 @@ export const generateSeedData = ({
 
   const customerNames = new Set<string>();
   while (customerNames.size < 40) {
-    const place = random.chance(0.5)
-      ? random.pick(places)
-      : `${random.pick(places)} ${random.pick(places2)}`;
-    customerNames.add(`${place} ${random.pick(businesses)}`);
+    customerNames.add(`${random.pick(regions)} ${random.pick(businesses)}`);
   }
   const customers: SeedCustomer[] = [...customerNames].map((name, index) => ({
     id: randomUUID(),
     name,
     orgNumber: `55${random.int(6000, 9999)}-${random.int(1000, 9999)}`,
-    address: `${random.pick(streets)} ${random.int(1, 80)}, ${random.int(211, 299)} ${random.int(10, 99)} ${random.pick(cities)}`,
+    address: `${random.pick(streets)} ${random.int(1, 80)}, ${random.int(711, 984)} ${random.int(10, 99)} ${random.pick(cities)}`,
     contactEmail: `info@${slug(name)}.example`,
-    phone: `040-${random.int(100, 999)} ${random.int(10, 99)} ${random.int(10, 99)}`,
+    phone: `010-${random.int(100, 999)} ${random.int(10, 99)} ${random.int(10, 99)}`,
     // Two customers that stopped being customers, to show archived ones.
     archivedAt: index >= 38 ? between(now.getTime() - 60 * DAY, now.getTime() - DAY) : null,
     createdAt: between(yearAgo - 30 * DAY, yearAgo),
@@ -312,20 +356,22 @@ export const generateSeedData = ({
 
   const machines: SeedMachine[] = customers.flatMap((customer) => {
     const count = random.int(1, 5);
-    const used = new Map<string, number>();
+    // Fleets number their machines: "SmartROC T35 #07" is unit 7 of that customer.
+    const units = new Set<number>();
     return Array.from({ length: count }, () => {
       const type = random.pick(machineTypes);
-      const n = (used.get(type.name) ?? 0) + 1;
-      used.set(type.name, n);
+      let unit = random.int(1, 40);
+      while (units.has(unit)) unit = random.int(1, 40);
+      units.add(unit);
       return {
         id: randomUUID(),
         customerId: customer.id,
-        name: n === 1 ? type.name : `${type.name} ${n}`,
-        model: random.pick(type.models),
-        serialNumber: `${type.name.slice(0, 2).toUpperCase()}${random.int(100000, 999999)}`,
+        name: `${type.name} #${String(unit).padStart(2, "0")}`,
+        model: type.model,
+        serialNumber: `${type.serial}${random.int(1000000, 9999999)}`,
         location: random.pick(locations),
         installedOn: new Date(
-          Date.UTC(random.int(2015, 2025), random.int(0, 11), random.int(1, 28)),
+          Date.UTC(random.int(2016, 2025), random.int(0, 11), random.int(1, 28)),
         ),
         createdAt: customer.createdAt,
       };
@@ -347,13 +393,11 @@ export const generateSeedData = ({
     const machine = random.chance(0.85)
       ? random.pick(machinesOf.get(customer.id) ?? [])
       : undefined;
-    const machineType = machine
-      ? (machineTypes.find((type) => machine.name.startsWith(type.name))?.name ?? "Oven")
-      : random.pick(machineTypes).name;
+    const kind = machine
+      ? (machineTypes.find((type) => machine.name.startsWith(type.name))?.kind ?? "Excavator")
+      : random.pick(machineTypes).kind;
     const isRoutine = random.chance(0.2);
-    const title = isRoutine
-      ? random.pick(routine)
-      : random.pick(problems[machineType] ?? ["Service"]);
+    const title = isRoutine ? random.pick(routine) : random.pick(problems[kind]);
     const status = statusFor((now.getTime() - created) / DAY, random);
     const statuses = pathTo(status, random);
     const dispatcher = random.pick(office);
@@ -414,7 +458,7 @@ export const generateSeedData = ({
       title,
       description: isRoutine
         ? `${title} as agreed in the service contract.`
-        : `Reported by ${customer.name}: ${title.toLowerCase()}.`,
+        : `${reports[title] ?? `${title}.`} ${random.pick(machineStates)}`,
       status,
       priority: random.weighted({ LOW: 15, NORMAL: 60, HIGH: 20, URGENT: 5 }),
       scheduledFor:
