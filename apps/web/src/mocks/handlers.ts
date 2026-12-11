@@ -381,6 +381,8 @@ export const handlers = [
       location: null,
       installedOn: null,
       notes: null,
+      hourMeter: null,
+      nextServiceHours: null,
       lastServiceAt: null,
       archivedAt: null,
       createdAt: new Date().toISOString(),
