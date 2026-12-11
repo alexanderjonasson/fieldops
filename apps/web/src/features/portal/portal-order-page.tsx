@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,9 @@ function BackToOrders() {
   return (
     <BackLink
       to="/portal/orders"
-      className="group inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      className="group inline-flex w-fit items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
     >
-      <ChevronLeft
+      <ArrowLeft
         aria-hidden="true"
         className="size-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none"
       />

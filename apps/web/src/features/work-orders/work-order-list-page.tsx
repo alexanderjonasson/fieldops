@@ -1,6 +1,6 @@
 import type { WorkOrderListQuery, WorkOrderSummary } from "@fieldops/shared";
 import { workOrderStatusSchema } from "@fieldops/shared";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -64,7 +64,7 @@ export function WorkOrderListPage() {
       {/* Swipes sideways on a phone; the cut-off tab at the edge shows there is more. */}
       <nav
         aria-label="Status"
-        className="mb-4 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none]"
+        className="mb-4 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] pointer-fine:[scrollbar-width:thin]"
       >
         <ul className="flex gap-5">
           {statusTabs.map((status) => {
@@ -150,6 +150,23 @@ export function WorkOrderListPage() {
           </NativeSelect>
         </Filter>
       </div>
+
+      {query.customerId ? (
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Customer</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-secondary py-1 pr-1 pl-2.5 font-medium">
+            {/* Every row is this customer, so the first one names it. */}
+            {orders.data?.items[0]?.customer.name ?? "Selected customer"}
+            <Link
+              to={`?${toSearchParams({ ...query, page: 1, customerId: undefined }).toString()}`}
+              aria-label="Show all customers"
+              className="rounded-sm p-0.5 text-muted-foreground transition-colors outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </Link>
+          </span>
+        </p>
+      ) : null}
 
       <ListBody
         orders={orders}
@@ -251,7 +268,7 @@ function ListBody({
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed bg-card p-10 text-center">
+    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-6">
       <p className="font-medium">{title}</p>
       {children}
     </div>

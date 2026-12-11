@@ -198,19 +198,21 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
         {statusActions.length > 0 || actions.includes("cancel") ? (
           <div className="grid justify-items-start gap-2 sm:justify-items-end">
             <div ref={actionsRef} className="flex flex-wrap gap-2 sm:flex-row-reverse">
-              {statusActions.map((action, index) => (
-                <Button
-                  key={action}
-                  variant={index === 0 ? "default" : "outline"}
-                  disabled={transition.isPending || (action === "complete" && openItems > 0)}
-                  aria-describedby={
-                    action === "complete" && openItems > 0 ? "complete-blocked" : undefined
-                  }
-                  onClick={() => run(action)}
-                >
-                  {actionLabel[action]}
-                </Button>
-              ))}
+              {statusActions.map((action, index) => {
+                const blocked = action === "complete" && openItems > 0;
+                return (
+                  <Button
+                    key={action}
+                    // A blocked main action goes quiet instead of showing a faded yellow button.
+                    variant={index === 0 && !blocked ? "default" : "outline"}
+                    disabled={transition.isPending || blocked}
+                    aria-describedby={blocked ? "complete-blocked" : undefined}
+                    onClick={() => run(action)}
+                  >
+                    {actionLabel[action]}
+                  </Button>
+                );
+              })}
               {actions.includes("cancel") ? (
                 <CancelButton disabled={transition.isPending} onConfirm={() => run("cancel")} />
               ) : null}
@@ -229,7 +231,16 @@ function WorkOrderDetail({ order }: { order: WorkOrder }) {
 
       <dl className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 xl:grid-cols-4">
         <Fact term="Customer">
-          <span className="font-medium">{order.customer.name}</span>
+          {office ? (
+            <Link
+              to={`/orders?customerId=${order.customer.id}`}
+              className="rounded-sm font-medium underline underline-offset-4 outline-none hover:decoration-2 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {order.customer.name}
+            </Link>
+          ) : (
+            <span className="font-medium">{order.customer.name}</span>
+          )}
           {order.customer.address ? (
             <span className="block text-sm text-muted-foreground">{order.customer.address}</span>
           ) : null}

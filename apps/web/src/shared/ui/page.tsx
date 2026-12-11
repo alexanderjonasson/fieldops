@@ -28,7 +28,7 @@ export function PlaceholderPage({ title, task }: { title: string; task: string }
   return (
     <>
       <PageHeader title={title} />
-      <div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
+      <div className="rounded-lg border bg-card p-6 text-muted-foreground">
         This page is built in {task}.
       </div>
     </>

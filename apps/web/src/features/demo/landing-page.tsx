@@ -204,7 +204,7 @@ const now = 7;
 function DispatchBoard() {
   return (
     <div aria-hidden="true" className="mt-10 select-none">
-      <div className="overflow-x-auto rounded-md border border-white/15 [scrollbar-width:none]">
+      <div className="overflow-x-auto rounded-md border border-white/15 [scrollbar-width:none] pointer-fine:[scrollbar-width:thin]">
         <div className="relative grid min-w-[52rem] grid-cols-[9rem_repeat(18,minmax(0,1fr))] text-xs">
           <div
             className="sticky left-0 z-20 border-b border-white/15 bg-primary-foreground"

@@ -30,17 +30,21 @@ describe("work order time entries", () => {
   it("shows the total and the entries, newest first", async () => {
     const section = await timeSection();
     expect(await screen.findByRole("heading", { name: "Time 1 h 30 min" })).toBeDefined();
-    const rows = section.getAllByRole("listitem").map((row) => row.textContent);
-    expect(rows).toEqual([
-      "Dec 6 · Ali K. · 30 min · Ordered part",
-      "Dec 5 · Ali K. · 1 h · Troubleshooting",
-    ]);
+    // Date, technician, note and time; the header row comes first.
+    const rows = section
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => {
+        const cells = within(row).getAllByRole("cell");
+        return [0, 2, 3].map((index) => cells[index]?.textContent).join(" · ");
+      });
+    expect(rows).toEqual(["Dec 6 · Ordered part · 30 min", "Dec 5 · Troubleshooting · 1 h"]);
   });
 
   it("lets the assigned technician log time", async () => {
     signInAsAli();
     const section = await timeSection();
-    await section.findByRole("list");
+    await section.findByRole("table", { name: "Logged time" });
 
     await userEvent.click(section.getByRole("button", { name: "Add time" }));
     await userEvent.type(section.getByLabelText("Minutes"), "45");
@@ -50,14 +54,15 @@ describe("work order time entries", () => {
     await userEvent.click(section.getByRole("button", { name: "Log time" }));
 
     expect(await screen.findByRole("heading", { name: "Time 2 h 15 min" })).toBeDefined();
-    expect(section.getByText("Dec 7 · Ali K. · 45 min")).toBeDefined();
+    const row = section.getByRole("row", { name: /^Dec 7 Ali K\./ });
+    expect(within(row).getByRole("cell", { name: "45 min" })).toBeDefined();
     expect(timeEntries.get("wo-2")?.[0]).toMatchObject({ minutes: 45, workedOn: "2026-12-07" });
   });
 
   it("refuses 0 minutes before sending", async () => {
     signInAsAli();
     const section = await timeSection();
-    await section.findByRole("list");
+    await section.findByRole("table", { name: "Logged time" });
 
     await userEvent.click(section.getByRole("button", { name: "Add time" }));
     await userEvent.type(section.getByLabelText("Minutes"), "0");
@@ -70,7 +75,7 @@ describe("work order time entries", () => {
   it("offers removing only your own entries", async () => {
     // Maria (dispatcher) can log time but did not log these.
     const section = await timeSection();
-    await section.findByRole("list");
+    await section.findByRole("table", { name: "Logged time" });
     expect(section.getByRole("button", { name: "Add time" })).toBeDefined();
     expect(section.queryByRole("button", { name: /Remove/ })).toBeNull();
   });
@@ -78,7 +83,7 @@ describe("work order time entries", () => {
   it("lets you remove your own entry", async () => {
     signInAsAli();
     const section = await timeSection();
-    await section.findByRole("list");
+    await section.findByRole("table", { name: "Logged time" });
 
     await userEvent.click(section.getByRole("button", { name: "Remove 30 min on Dec 6" }));
     const heading = await screen.findByRole("heading", { name: "Time 1 h" });
@@ -88,7 +93,7 @@ describe("work order time entries", () => {
   it("moves focus into the form and back to Add time", async () => {
     signInAsAli();
     const section = await timeSection();
-    await section.findByRole("list");
+    await section.findByRole("table", { name: "Logged time" });
 
     await userEvent.click(section.getByRole("button", { name: "Add time" }));
     expect(document.activeElement).toBe(section.getByLabelText("Minutes"));
@@ -102,7 +107,7 @@ describe("work order time entries", () => {
       role: "technician",
     });
     const section = await timeSection();
-    await section.findByRole("list");
+    await section.findByRole("table", { name: "Logged time" });
     expect(section.queryByRole("button", { name: "Add time" })).toBeNull();
   });
 });

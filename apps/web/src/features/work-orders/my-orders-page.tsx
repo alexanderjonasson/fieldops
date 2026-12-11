@@ -58,14 +58,14 @@ export function MyOrdersPage() {
           <Skeleton className="h-36 w-full" />
         </div>
       ) : orders.isError ? (
-        <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+        <div className="grid justify-items-start gap-3 rounded-lg border bg-card p-6">
           <p className="font-medium">Could not load your orders.</p>
           <Button variant="outline" className="min-h-11" onClick={() => void orders.refetch()}>
             Try again
           </Button>
         </div>
       ) : shown.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
+        <p className="rounded-lg border bg-card p-6 text-muted-foreground">
           {tab === "active" ? "No active orders. Nice work." : "No completed orders yet."}
         </p>
       ) : (

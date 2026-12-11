@@ -140,7 +140,7 @@ function MemberList({
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mt-4 flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+    <div className="mt-4 flex flex-col items-start gap-3 rounded-lg border bg-card p-6">
       <p className="font-medium">{title}</p>
       {children}
     </div>
