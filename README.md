@@ -1,6 +1,6 @@
 # FieldOps
 
-Service-order management for small service companies. Dispatchers create and assign work orders, technicians complete them on their phones, and customers follow their machines and orders in a portal.
+Service-order management for small service companies. Dispatchers create and assign work orders, technicians complete them on their phones, and customers follow their machines and orders in a portal. The demo data comes from one trade: service of drill rigs, excavators and loaders.
 
 Built by two developers, Alexander and Niklas, as a portfolio project with the workflow of a professional team: issues, small pull requests reviewed by the other developer, CI on every change, and decisions recorded as ADRs.
 
@@ -21,10 +21,11 @@ React · TypeScript · Express · PostgreSQL · Prisma · Better Auth · TanStac
 ## What it does
 
 - **Dispatchers** create work orders for a customer and machine, assign technicians, and follow every order in a filterable list.
-- **Technicians** see their own orders on a phone, work through the checklist, log time and move the order to completed.
-- **Customers** see their own machines and orders in a portal and request a service visit.
+- **Technicians** see their own orders on a phone, work through the checklist, log time, add photos of the fault and the finished job, and move the order to completed.
+- **Customers** see their own machines and orders in a portal and request a service visit, with photos of the fault.
 - **Owners and admins** do everything a dispatcher does, and also invite members, change their roles and remove them.
-- **Dispatchers** also keep the customer and machine registers up to date.
+- **Dispatchers** also keep the customer and machine registers up to date, including each machine's hour meter. A machine within 50 hours of its next service is flagged "Service due".
+- **Everyone** gets light and dark mode, and every page works on a phone.
 
 ## Documentation
 
@@ -93,6 +94,17 @@ flowchart LR
 - **Accessibility:** keyboard pass, focus management in panels and dialogs, and axe on key pages in CI ([docs/accessibility.md](docs/accessibility.md)).
 - **Performance:** Lighthouse 100 on mobile and desktop for the public pages, the signed-in app split into lazy chunks, and an API timing script ([docs/performance.md](docs/performance.md)).
 
+## Limits
+
+FieldOps runs the same code in the demo as a real company would use: real accounts, data kept apart per organization, and permissions checked in the API. What separates it from a product a company could depend on is the hosting and a few features around it:
+
+- **Free hosting.** The API sleeps after 15 minutes without traffic, so the first request then takes about a minute. The free database is small, and photos are stored in it: fine for a demo, but they belong in object storage (S3 or R2) before real use. Backups are only what Neon's free tier keeps.
+- **No email.** An invitation is a link the admin copies and sends. Nothing is emailed when an order is assigned or completed.
+- **No password reset.** A user who forgets their password cannot reset it, and there is no admin tool for it either.
+- **No legal pages.** A privacy policy and terms of use are needed before real customer data goes in.
+
+These were left out on purpose, to finish the whole flow from dispatch to the customer portal first. [docs/DEPLOY.md](docs/DEPLOY.md) and [docs/security.md](docs/security.md) list the technical limits.
+
 ## Who owned what
 
 Every task had one owner and was reviewed by the other developer. The full list is in the issues.
@@ -105,7 +117,7 @@ Every task had one owner and was reviewed by the other developer. The full list 
 | Work orders              | API, list, detail page, assignment, status machine, checklist, time entries, technician view, conflict dialog (FO-017, FO-018, FO-031–FO-033, FO-041–FO-044) |                                                                                                              |
 | Customers and machines   |                                                                                                                                                              | API and UI, archiving, service history (FO-015, FO-016, FO-034, FO-035, FO-038)                              |
 | Customer portal and demo | Landing page and demo role switcher (FO-051)                                                                                                                 | Portal, service requests and demo mode (FO-045–FO-047, FO-050), waking-server banner (FO-052)                |
-| UI foundations           |                                                                                                                                                              | App shell, navigation and design system (FO-020)                                                             |
+| UI foundations           | Redesign, dark mode, photos and machine hours before v1.0.0 (#155–#157)                                                                                      | App shell, navigation and design system (FO-020)                                                             |
 | Quality                  | End-to-end tests, accessibility, performance (FO-037, FO-054, FO-058, FO-061)                                                                                | Security headers and rate limits, seed data (FO-055, FO-056)                                                 |
 
 Together: the monorepo scaffold (FO-002), the auth spike (FO-007), the API contracts (FO-010, FO-030, FO-040) and the security review (FO-060). ADRs and wireframes were split between us.
