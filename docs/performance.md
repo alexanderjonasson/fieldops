@@ -97,6 +97,18 @@ npx lighthouse https://fieldops-drab-three.vercel.app/sign-in --preset=desktop
 
 ## Results
 
+**2026-12-11, v1.0.0: the new landing page (#160) and the Zod fix (#159)**
+
+Production, Lighthouse 13.8, warm server.
+
+| Page       | Performance mobile | Performance desktop | Accessibility | Best practices | SEO |
+| ---------- | -----------------: | ------------------: | ------------: | -------------: | --: |
+| `/`        |   99 (median of 3) |                 100 |           100 |             96 | 100 |
+| `/sign-in` |                100 |                 100 |           100 |             96 | 100 |
+
+- **Best practices 92 → 96:** the Zod CSP report is gone. The 401 from the session check and the missing source maps are left, as before.
+- **Landing page on mobile:** three runs scored 99, 99 and 100. The page now has a screenshot as its largest element, and LCP was 2.2 s in two runs and 0.9 s in the third. Nothing shifts (CLS 0).
+
 **2026-12-11, after the redesign (#157)**
 
 Production, Lighthouse 13.8, warm server.
