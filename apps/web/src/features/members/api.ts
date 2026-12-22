@@ -124,6 +124,16 @@ const useJoin = <T>(
   });
 };
 
+export const useAcceptInvitation = (id: string, onJoined: (me: MeResponse) => void) =>
+  useJoin(
+    () =>
+      apiClient(`/invites/${encodeURIComponent(id)}/accept`, {
+        method: "POST",
+        schema: meResponseSchema,
+      }),
+    onJoined,
+  );
+
 export const useInvitationSignUp = (id: string, onJoined: (me: MeResponse) => void) =>
   useJoin(
     (input: InvitationSignUpInput) =>

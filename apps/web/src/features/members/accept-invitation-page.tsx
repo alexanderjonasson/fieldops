@@ -2,7 +2,7 @@ import type { InvitationPreview, InvitationSignUpInput, MeResponse } from "@fiel
 import { invitationSignUpInputSchema } from "@fieldops/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { roleLabel, startPathForRole } from "@/app/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import { signInPath } from "@/features/auth/redirect-target";
 import { meQueryKey, useMe } from "@/features/session/use-me";
 import { ApiError } from "@/shared/api/api-error";
 import { FormField } from "@/shared/ui/form-field";
-import { useInvitationPreview, useInvitationSignUp } from "./api";
+import { useAcceptInvitation, useInvitationPreview, useInvitationSignUp } from "./api";
 
 /** Public, like sign-in, but it does not send a signed-in user away: they may be joining. */
 function Frame({ children }: { children: ReactNode }) {
@@ -103,7 +103,10 @@ export function AcceptInvitationPage() {
   );
 }
 
-/** Signed in → Join. Signed out → sign up (or sign in and come back). */
+/**
+ * Signed out → sign up, or sign in and come back. /me also answers 401 for an account without an
+ * organization, so the sign-in page says when it sent such a user back here.
+ */
 function Join({
   invitation,
   onUnavailable,
@@ -113,6 +116,7 @@ function Join({
 }) {
   const me = useMe();
   const navigate = useNavigate();
+  const { state } = useLocation() as { state: { signedIn?: boolean } | null };
   const goIn = (joined: MeResponse) =>
     void navigate(startPathForRole(joined.role), { replace: true });
 
@@ -133,7 +137,8 @@ function Join({
       </Button>
     );
   }
-  return <SignUpAndJoin invitation={invitation} onJoined={goIn} onUnavailable={onUnavailable} />;
+  const JoinForm = state?.signedIn ? AcceptAndJoin : SignUpAndJoin;
+  return <JoinForm invitation={invitation} onJoined={goIn} onUnavailable={onUnavailable} />;
 }
 
 /** 410: it expired or was used meanwhile. Show the preview's message instead. */
@@ -190,6 +195,48 @@ function WrongAccount({
       </FormAlert>
       <Button variant="outline" disabled={signingOut} onClick={() => void onSignOut()}>
         {signingOut ? "Signing out…" : "Sign out and continue"}
+      </Button>
+    </div>
+  );
+}
+
+/** Signed in with an account that has no organization yet. */
+function AcceptAndJoin({
+  invitation,
+  onJoined,
+  onUnavailable,
+}: {
+  invitation: InvitationPreview;
+  onJoined: (me: MeResponse) => void;
+  onUnavailable: () => void;
+}) {
+  const accept = useAcceptInvitation(invitation.id, onJoined);
+  const { error } = accept;
+  return (
+    <div className="grid gap-4">
+      {error ? (
+        <FormAlert>
+          {error instanceof ApiError && error.status === 403
+            ? error.message
+            : "Could not join. Please try again."}
+        </FormAlert>
+      ) : null}
+      <Button
+        disabled={accept.isPending}
+        onClick={() =>
+          accept.mutate(undefined, {
+            onError: (failure) => {
+              if (isUnavailable(failure)) onUnavailable();
+            },
+          })
+        }
+      >
+        {accept.isPending ? "Joining…" : `Join ${invitation.organizationName}`}
+      </Button>
+      <Button asChild variant="outline">
+        <Link to={signInPath(`/invite/${invitation.id}`)} state={{ email: invitation.email }}>
+          Use another account
+        </Link>
       </Button>
     </div>
   );

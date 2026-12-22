@@ -264,6 +264,44 @@ describe("accept page", () => {
     );
   });
 
+  it("lets someone with an account but no organization sign in and join", async () => {
+    signedOut();
+    let accepted = 0;
+    server.use(
+      http.post("*/api/auth/sign-in/email", () => HttpResponse.json({ redirect: false })),
+      http.post("*/api/v1/invites/:id/accept", () => {
+        accepted += 1;
+        return HttpResponse.json({ ...me, role: "technician" });
+      }),
+    );
+    const router = renderAt("/invite/inv-ali");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Sign in to accept" }));
+    await userEvent.type(await screen.findByLabelText("Password"), "a-good-password");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    const join = await screen.findByRole("button", { name: "Join Nordic Service AB" });
+    expect(accepted).toBe(0);
+    await userEvent.click(join);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/my-orders"));
+    expect(accepted).toBe(1);
+  });
+
+  it("explains when an account does not belong to an organization", async () => {
+    signedOut();
+    server.use(http.post("*/api/auth/sign-in/email", () => HttpResponse.json({ redirect: false })));
+    renderAt("/sign-in");
+
+    await userEvent.type(await screen.findByLabelText("Email"), "ali.new@example.test");
+    await userEvent.type(screen.getByLabelText("Password"), "a-good-password");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "This account does not belong to a company. Ask for an invitation and open its link.",
+    );
+  });
+
   it("tells a user signed in with another email to sign out first", async () => {
     renderAt("/invite/inv-ali");
 

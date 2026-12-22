@@ -2,15 +2,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
 import type { DemoRole } from "@fieldops/shared";
 import { Loader2 } from "lucide-react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { demoFailureMessage, useStartDemo } from "@/features/demo/demo-api";
 import { meQueryOptions } from "@/features/session/use-me";
+import { ApiError } from "@/shared/api/api-error";
 import { FormField } from "@/shared/ui/form-field";
 import { signIn, SignInError } from "./auth-api";
 import { focusFirstError, toFieldErrors, type FieldErrors } from "./field-errors";
 import { FormAlert } from "./form-alert";
+import { redirectTarget } from "./redirect-target";
 
 // Better Auth's request body, not part of our /api/v1 contract.
 const signInSchema = z.object({
@@ -19,7 +21,13 @@ const signInSchema = z.object({
 });
 type SignInValues = z.infer<typeof signInSchema>;
 
+/** Signed in, but /me answers 401: the account is not a member of any organization. */
+const hasNoOrganization = (error: unknown) => error instanceof ApiError && error.status === 401;
+
 const failureMessage = (error: unknown) => {
+  if (hasNoOrganization(error)) {
+    return "This account does not belong to a company. Ask for an invitation and open its link.";
+  }
   if (error instanceof SignInError && error.status === 401) {
     // Same message for an unknown email and a wrong password, so the form does not reveal
     // which addresses have an account.
@@ -33,6 +41,7 @@ const failureMessage = (error: unknown) => {
 
 export function SignInPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [search] = useSearchParams();
   // The accept page passes the invited email, so the user does not have to type it again.
   const { state } = useLocation() as { state: { email?: unknown } | null };
@@ -45,6 +54,13 @@ export function SignInPage() {
       await signIn(values);
       // AuthLayout redirects as soon as the session is in the cache.
       await queryClient.fetchQuery(meQueryOptions);
+    },
+    onError: (error) => {
+      // Back to the invitation, which can be accepted without an organization.
+      const target = redirectTarget(search);
+      if (hasNoOrganization(error) && target?.startsWith("/invite/")) {
+        void navigate(target, { replace: true, state: { signedIn: true } });
+      }
     },
   });
 
