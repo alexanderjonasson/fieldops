@@ -1,5 +1,5 @@
 import type { Role } from "@fieldops/shared";
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,6 +32,25 @@ const appLoading = (
   </div>
 );
 
+// The free API host sleeps, and /me then takes up to a minute. A visitor who never signed in on
+// this browser gets the landing page meanwhile; anyone else would see it flash by.
+const signedInBeforeKey = "signed-in-before";
+const signedInBefore = () => {
+  try {
+    return localStorage.getItem(signedInBeforeKey) !== null;
+  } catch {
+    return false; // Storage blocked.
+  }
+};
+const rememberSignedIn = (signedIn: boolean) => {
+  try {
+    if (signedIn) localStorage.setItem(signedInBeforeKey, "1");
+    else localStorage.removeItem(signedInBeforeKey);
+  } catch {
+    // Storage blocked: the landing page shows until /me answers.
+  }
+};
+
 /**
  * Loads the session, then picks the layout for the user's role. Signed out: the landing page at /,
  * sign-in everywhere else.
@@ -41,10 +60,18 @@ export function Root() {
   const location = useLocation();
   usePreviousPageTracker();
 
-  if (me.isPending) return appLoading;
+  const signedOut = me.error instanceof ApiError && me.error.status === 401;
+  useEffect(() => {
+    if (me.isSuccess) rememberSignedIn(true);
+    else if (signedOut) rememberSignedIn(false);
+  }, [me.isSuccess, signedOut]);
+
+  if (me.isPending) {
+    return location.pathname === "/" && !signedInBefore() ? <LandingPage /> : appLoading;
+  }
 
   if (me.isError) {
-    if (me.error instanceof ApiError && me.error.status === 401) {
+    if (signedOut) {
       if (location.pathname === "/") return <LandingPage />;
       return <Navigate to={signInPath(location.pathname + location.search)} replace />;
     }
