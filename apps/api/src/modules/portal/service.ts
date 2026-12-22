@@ -110,6 +110,9 @@ export const createPortalService = (
       if (!scope || !machine || machine.customerId !== scope.customerId) {
         throw validationFailed([{ path: "machineId", message: "Machine not found" }]);
       }
+      if (machine.customer.archivedAt) {
+        throw validationFailed([{ path: "machineId", message: "Customer is archived" }]);
+      }
       if (machine.archivedAt) {
         throw validationFailed([{ path: "machineId", message: "Machine is archived" }]);
       }

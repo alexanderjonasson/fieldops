@@ -297,6 +297,19 @@ describe("POST /api/v1/portal/orders", () => {
     expect(await prisma.workOrder.count({ where: { source: "CUSTOMER" } })).toBe(0);
   });
 
+  it("refuses an archived customer, as the office form does", async () => {
+    const { owner, ours, machine, customerUser } = await setup();
+    await owner.agent.post(`/api/v1/customers/${ours.id}/archive`).expect(200);
+
+    const response = await request(customerUser, { machineId: machine.id, title: "Help" }).expect(
+      400,
+    );
+    expect(problemDetailsSchema.parse(response.body).errors).toEqual([
+      { path: "machineId", message: "Customer is archived" },
+    ]);
+    expect(await prisma.workOrder.count({ where: { source: "CUSTOMER" } })).toBe(0);
+  });
+
   it("needs a title", async () => {
     const { machine, customerUser } = await setup();
     const response = await request(customerUser, { machineId: machine.id, title: "  " }).expect(
