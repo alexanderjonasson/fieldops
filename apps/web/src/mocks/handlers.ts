@@ -647,7 +647,7 @@ export const handlers = [
     return blob ? new HttpResponse(blob) : new HttpResponse(null, { status: 404 });
   }),
 
-  http.delete("*/api/v1/photos/:photoId", ({ params }) => {
+  http.delete("*/api/v1/:prefix*/photos/:photoId", ({ params }) => {
     for (const list of photoLists.values()) {
       const index = list.findIndex((photo) => photo.id === params.photoId);
       if (index >= 0) list.splice(index, 1);

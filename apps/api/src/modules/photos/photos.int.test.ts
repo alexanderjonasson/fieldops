@@ -147,6 +147,21 @@ describe("portal photos", () => {
     await customerUser.agent.get(machinePhotos[0]?.url ?? "").expect(200);
   });
 
+  it("lets a customer user remove their own photo, but not one the office added", async () => {
+    const { owner, ours, order } = await setup();
+    const customerUser = await signInAs("customer", owner.organizationId, ours.id);
+    await upload(owner, `/work-orders/${order.id}/photos`).expect(201);
+    const own = photoSchema.parse(
+      (await upload(customerUser, `/portal/orders/${order.id}/photos`).expect(201)).body,
+    );
+    const list = () => photosOf(customerUser, `/portal/orders/${order.id}/photos`);
+    const office = (await list()).find((photo) => photo.id !== own.id);
+
+    await customerUser.agent.delete(office?.url ?? "").expect(403);
+    await customerUser.agent.delete(own.url).expect(204);
+    expect((await list()).map((photo) => photo.id)).toEqual([office?.id]);
+  });
+
   it("is 404 for another customer's order, photo or machine, and 403 for staff", async () => {
     const { owner, theirOrder } = await setup();
     const theirs = await createCustomer(owner, "Third Bakery");
@@ -164,5 +179,7 @@ describe("portal photos", () => {
     await customerUser.agent.get(`/api/v1/portal/photos/${theirPhoto.id}`).expect(404);
     await customerUser.agent.get(`/api/v1/portal/machines/${theirMachine.id}/photos`).expect(404);
     await owner.agent.get(`/api/v1/portal/photos/${theirPhoto.id}`).expect(403);
+    await customerUser.agent.delete(`/api/v1/portal/photos/${theirPhoto.id}`).expect(404);
+    await owner.agent.delete(`/api/v1/portal/photos/${theirPhoto.id}`).expect(403);
   });
 });
