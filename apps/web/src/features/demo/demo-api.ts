@@ -23,7 +23,11 @@ export const useStartDemo = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: startDemo,
-    onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+    onSuccess: async (me) => {
+      // /me may still be waiting for the server to wake: its 401 must not replace the demo.
+      await queryClient.cancelQueries({ queryKey: meQueryKey });
+      queryClient.setQueryData(meQueryKey, me);
+    },
   });
 };
 

@@ -277,7 +277,12 @@ function Demo() {
             <FormAlert>{demoFailureMessage(demo.error)}</FormAlert>
           </div>
         ) : null}
-        <ul className="mt-10 grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x">
+        <p role="status" className="mt-2 min-h-6 text-muted-foreground">
+          {demo.isPending
+            ? "Starting your demo. If the server was asleep, this can take up to a minute."
+            : null}
+        </p>
+        <ul className="mt-6 grid gap-8 md:grid-cols-3 md:gap-0 md:divide-x">
           {demoRoles.map(({ role, place, title, text }) => {
             const starting = demo.isPending && demo.variables === role;
             return (

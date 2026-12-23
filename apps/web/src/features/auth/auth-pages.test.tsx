@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -46,6 +46,7 @@ const server = setupServer(...sessionHandlers, ...handlers);
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => {
   signedIn = false;
+  localStorage.clear();
 });
 afterEach(() => {
   cleanup();
@@ -86,6 +87,43 @@ describe("protected routes", () => {
 
     await heading("Work orders");
     expect(router.state.location.pathname).toBe("/orders");
+  });
+});
+
+describe("the start page while the server wakes up", () => {
+  const landing = "Service orders from dispatch to done";
+
+  it("shows at once, and a demo started meanwhile survives the late /me answer", async () => {
+    let answerMe = () => {};
+    const waiting = new Promise<void>((resolve) => (answerMe = resolve));
+    server.use(
+      http.get("*/api/v1/me", async () => {
+        await waiting;
+        return problem(401, "UNAUTHENTICATED");
+      }),
+    );
+    const router = renderAt("/");
+
+    expect(await heading(landing)).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Open as dispatcher" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/orders"));
+
+    answerMe();
+    await delay(50);
+    expect(await heading("Work orders")).toBeDefined();
+    expect(router.state.location.pathname).toBe("/orders");
+  });
+
+  it("does not flash by for someone who was signed in on this browser", async () => {
+    signedIn = true;
+    renderAt("/orders");
+    expect(await heading("Work orders")).toBeDefined();
+    cleanup();
+
+    server.use(http.get("*/api/v1/me", () => delay("infinite")));
+    renderAt("/");
+    expect(screen.getByText("Loading…")).toBeDefined();
+    expect(screen.queryByRole("heading", { name: landing })).toBeNull();
   });
 });
 
