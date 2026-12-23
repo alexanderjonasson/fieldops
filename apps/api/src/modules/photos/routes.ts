@@ -70,3 +70,8 @@ photosRouter.get("/portal/photos/:id", async (req, res) => {
   const id = validate(idSchema, req.params.id);
   sendImage(res, await photoService.portalImage(getActor(req), id));
 });
+
+photosRouter.delete("/portal/photos/:id", async (req, res) => {
+  await photoService.removeFromPortal(getActor(req), validate(idSchema, req.params.id));
+  res.status(204).end();
+});

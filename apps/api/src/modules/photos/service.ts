@@ -63,6 +63,16 @@ const portalMachine = async (actor: Actor, machineId: string) => {
   }
 };
 
+/** A photo on one of the customer user's own orders or machines, or 404. */
+const portalPhoto = async (actor: Actor, id: string) => {
+  if (actor.role !== "customer") throw forbidden("The portal is for customer users.");
+  const photo = await photoRepository.find(actor.organizationId, id);
+  if (!photo) throw notFound("Photo");
+  if (photo.workOrderId) await portalService.order(actor, photo.workOrderId);
+  if (photo.machineId) await portalMachine(actor, photo.machineId);
+  return photo;
+};
+
 export const photoService = {
   // Staff. Seeing the order or machine is enough to see its photos.
   async listForOrder(actor: Actor, workOrderId: string): Promise<Photos> {
@@ -125,11 +135,14 @@ export const photoService = {
   },
 
   async portalImage(actor: Actor, id: string) {
-    if (actor.role !== "customer") throw forbidden("The portal is for customer users.");
-    const photo = await photoRepository.find(actor.organizationId, id);
-    if (!photo) throw notFound("Photo");
-    if (photo.workOrderId) await portalService.order(actor, photo.workOrderId);
-    if (photo.machineId) await portalMachine(actor, photo.machineId);
+    const photo = await portalPhoto(actor, id);
     return photoRepository.image(photo.id);
+  },
+
+  /** Only your own photos, as for staff. */
+  async removeFromPortal(actor: Actor, id: string): Promise<void> {
+    const photo = await portalPhoto(actor, id);
+    if (photo.uploadedById !== actor.userId) throw forbidden();
+    await photoRepository.delete(photo.id);
   },
 };
