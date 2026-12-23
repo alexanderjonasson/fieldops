@@ -168,7 +168,11 @@ export const workOrderRepository = {
   findMachine(organizationId: string, machineId: string) {
     return prisma.machine.findFirst({
       where: { organizationId, id: machineId },
-      select: { customerId: true, archivedAt: true },
+      select: {
+        customerId: true,
+        archivedAt: true,
+        customer: { select: { archivedAt: true } },
+      },
     });
   },
 
