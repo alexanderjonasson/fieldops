@@ -49,6 +49,8 @@ Sign-in and sign-out are Better Auth's own endpoints (ADR-006):
 | POST   | `/api/auth/sign-in/email` | `{ email, password }` | 200 and the session cookie, or 401 |
 | POST   | `/api/auth/sign-out`      |                       | 200, and the cookie is cleared     |
 
+Sign-in answers 429 after 10 wrong passwords for the same email in 15 minutes, on top of Better Auth's limit per client address.
+
 `POST /sign-up` is rate limited to 10 per hour per client address (429 `RATE_LIMITED`). An email that already has an account is a field error on `email`.
 
 ## Customers
@@ -160,4 +162,4 @@ For customer users only (403 for every other role). Everything is limited to the
 | POST   | `/demo`        | none            |                         | `meResponseSchema` and the session cookie: a new demo organization, signed in as its dispatcher. |
 | POST   | `/demo/switch` | signed in, demo | `demoSwitchInputSchema` | `meResponseSchema` as the demo's `dispatcher`, `technician` or `customer`. 404 outside a demo.   |
 
-Each visitor gets their own organization with sample data. Demos older than 24 hours are deleted the next time one starts. `POST /demo` is rate limited to 5 per 10 minutes per client address.
+Each visitor gets their own organization with sample data. Demos older than 24 hours, and the oldest beyond 100, are deleted the next time one starts. `POST /demo` is rate limited to 5 per 10 minutes per client address.

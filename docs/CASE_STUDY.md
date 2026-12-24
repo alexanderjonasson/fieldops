@@ -47,11 +47,13 @@ Better Auth lets a user belong to several organizations, and the session says wh
 
 We weighed building an organization switcher against a rule. A switcher touches auth, every cached query and the app shell, just before release, for a case none of our users have. We chose the rule: an account belongs to one organization. An invitation to an email that is already a member elsewhere is refused, without naming the other organization (ADR-012).
 
-### Rate limits behind two proxies
+### Rate limits behind proxies
 
-Sign-up and demo creation are rate limited per client address. In production every request passes Vercel and then Render's load balancer, so the API sees the proxies' address unless it reads `X-Forwarded-For`. Read too far to the left, and a client can set the header itself and pick a fresh bucket for every request.
+Sign-up and demo creation are rate limited per client address. In production every request passes several proxies, so the API sees the proxies' address unless it reads `X-Forwarded-For`. Read too far to the left, and a client can set the header itself and pick a fresh bucket for every request.
 
-The API now trusts exactly two hops (`TRUST_PROXY_HOPS=2`). We checked it in production with three curl tests: the count goes down on repeated requests, a forged header does not reset it, and a request from a phone's mobile network starts its own count ([DEPLOY.md](DEPLOY.md)).
+The API trusts a fixed number of hops (`TRUST_PROXY_HOPS`). We first set it to two, Vercel and Render, and three curl tests in production looked right. A review after the release repeated the calls more times and saw the count jump: Render also has Cloudflare in front of it, so the address was one of Cloudflare's and visitors shared it. Our tests could not see it, because they run without the real proxies.
+
+We corrected the number and the check in [DEPLOY.md](DEPLOY.md), and stopped relying on the address alone. Wrong passwords are now also limited per account, and the number of demo organizations has a ceiling.
 
 ### The last owner
 

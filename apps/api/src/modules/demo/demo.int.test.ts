@@ -9,7 +9,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../../app";
 import { prisma } from "../../db/client";
 import { api, origin, resetDatabase, signUpOwner } from "../../test/integration";
-import { DEMO_LIFETIME_MS } from "./service";
+import { DEMO_LIFETIME_MS, deleteExpiredDemos } from "./service";
 
 // Each demo writes a whole organization: allow a few seconds per demo on a busy machine.
 vi.setConfig({ testTimeout: 60_000 });
@@ -96,6 +96,16 @@ describe("POST /api/v1/demo", () => {
     await recent.agent.get("/api/v1/me").expect(200);
     await owner.agent.get("/api/v1/me").expect(200);
     expect(await prisma.demoOrganization.count()).toBe(2);
+  });
+
+  it("deletes the oldest demos beyond the number to keep", async () => {
+    const oldest = await startDemo();
+    const newest = await startDemo();
+
+    expect(await deleteExpiredDemos(1)).toBe(1);
+
+    await oldest.agent.get("/api/v1/me").expect(401);
+    await newest.agent.get("/api/v1/me").expect(200);
   });
 
   it("refuses a request from another origin", async () => {

@@ -34,7 +34,7 @@ const failureMessage = (error: unknown) => {
     return "Email or password is incorrect.";
   }
   if (error instanceof SignInError && error.status === 429) {
-    return "Too many attempts. Wait a minute and try again.";
+    return "Too many attempts. Wait a few minutes and try again.";
   }
   return "Could not sign in. Please try again.";
 };

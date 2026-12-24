@@ -6,6 +6,7 @@ import { auth } from "./auth";
 import { setClientIp } from "./lib/client-ip";
 import { env } from "./lib/env";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
+import { createSignInLimit } from "./middleware/rate-limit";
 import { requestLogger } from "./middleware/request-logger";
 import { authRouter } from "./modules/auth/routes";
 import { checklistRouter } from "./modules/checklist/routes";
@@ -30,10 +31,11 @@ app.use(requestLogger);
 app.use(helmet());
 app.use(setClientIp);
 
-// Must be mounted before express.json(): Better Auth reads the raw body itself.
 // Only the endpoints the web app calls are public. The others (plain sign-up, organization
 // admin, member lists) would skip our role and row scope and answer 404 (docs/security.md).
-app.post(["/api/auth/sign-in/email", "/api/auth/sign-out"], toNodeHandler(auth));
+// Better Auth reads the body itself, or takes the parsed one that the sign-in limit needs.
+app.post("/api/auth/sign-in/email", express.json(), createSignInLimit(), toNodeHandler(auth));
+app.post("/api/auth/sign-out", toNodeHandler(auth));
 
 app.use(express.json());
 

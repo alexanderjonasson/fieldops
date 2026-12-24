@@ -82,6 +82,18 @@ describe("GET /api/v1/me", () => {
 });
 
 describe("/api/auth", () => {
+  it("signs in with the right password only", async () => {
+    const owner = await signUpOwner();
+    const signIn = (password: string) =>
+      api()
+        .post("/api/auth/sign-in/email")
+        .set("Origin", origin)
+        .send({ email: owner.email, password });
+
+    await signIn("not-the-password").expect(401);
+    await signIn("integration-test-password").expect(200);
+  });
+
   it("does not expose Better Auth endpoints the web app does not use", async () => {
     const owner = await signUpOwner();
     const customer = await signInAs("customer", owner.organizationId);
