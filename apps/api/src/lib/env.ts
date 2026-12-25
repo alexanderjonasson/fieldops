@@ -12,8 +12,8 @@ const envSchema = z.object({
   WEB_ORIGIN: z.url(),
   /**
    * Proxies in front of the API that add an X-Forwarded-For entry. req.ip, and with it every
-   * rate limit, takes the address that many hops in from the connection. Production: 2
-   * (Vercel rewrite, then Render). Locally 0: the connection is the client.
+   * rate limit, takes the address that many hops in from the connection. Production: 4
+   * (Vercel, Cloudflare and Render's own two, docs/DEPLOY.md). Locally 0: the connection is the client.
    */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   /** Pino log level. Default: info, or silent under tests. */

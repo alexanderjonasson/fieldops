@@ -33,7 +33,7 @@ To try a preview build locally: `VERCEL_ENV=preview npm run build -w @fieldops/w
 | `BETTER_AUTH_URL`        | Render                                   | The Vercel URL, e.g. `https://fieldops.vercel.app` |
 | `WEB_ORIGIN`             | Render                                   | The same Vercel URL                                |
 | `NODE_ENV`               | Render                                   | `production`                                       |
-| `TRUST_PROXY_HOPS`       | Render                                   | `2` (Vercel, then Render), see below               |
+| `TRUST_PROXY_HOPS`       | Render                                   | `4`, see below                                     |
 | `NODE_VERSION`           | Render                                   | `24`                                               |
 | `RENDER_DEPLOY_HOOK_URL` | GitHub secret (environment `production`) | From Render: Settings → Deploy Hook                |
 
@@ -43,13 +43,15 @@ The API validates its variables at startup (`apps/api/src/lib/env.ts`) and refus
 
 Rate limits key on the client IP. The API reads it `TRUST_PROXY_HOPS` entries in from the right of `X-Forwarded-For` (Express `trust proxy`), because the leftmost entries can be set by the client. Better Auth gets the same address through the `x-fieldops-client-ip` header (`apps/api/src/lib/client-ip.ts`).
 
+Render has Cloudflare in front of it, so a request passes Vercel, Cloudflare and two hops inside Render: `4`. With the earlier value `2` the address was Cloudflare's, which all visitors share. The hosts can change this without notice, so check it again now and then.
+
 Check the value after a deploy, with the sign-up limit (10 per hour). Each request answers 400, but it counts and the response has a `RateLimit` header with `r=` (requests left):
 
 ```sh
 curl -si -X POST https://<vercel-url>/api/v1/sign-up -H "Origin: https://<vercel-url>" -H "Content-Type: application/json" -d "{}" | grep -i ratelimit
 ```
 
-1. Run it twice: `r` goes down by one each time.
+1. Run it five times: `r` goes down by one each time. If it jumps up and down, `TRUST_PROXY_HOPS` is too low: the address is one of several proxies. `pk=` in the `RateLimit-Policy` header identifies the bucket and must stay the same.
 2. Run it once more with `-H "X-Forwarded-For: 1.2.3.4"`: `r` keeps going down. If it starts over, `TRUST_PROXY_HOPS` is too high and clients can pick their own bucket.
 3. Run it from another network, for example a phone hotspot: `r` starts over at 9. If it keeps going down, `TRUST_PROXY_HOPS` is too low and every client shares the proxy's bucket.
 

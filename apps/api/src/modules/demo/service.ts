@@ -10,6 +10,8 @@ import type { Actor } from "../../middleware/authenticate";
 
 /** How long a demo organization lives. Older ones go the next time someone starts a demo. */
 export const DEMO_LIFETIME_MS = 24 * 60 * 60 * 1000;
+/** Demos kept at the same time, so they cannot fill the database. The oldest go first. */
+const MAX_DEMOS = 100;
 /** Enough for open orders in every status without slowing down the start. */
 const DEMO_ORDERS = 150;
 
@@ -37,12 +39,17 @@ const busiest = <T extends { id: string }>(
 const demoPassword = (userId: string) =>
   createHmac("sha256", env.BETTER_AUTH_SECRET).update(`demo:${userId}`).digest("base64url");
 
-/** Deletes demo organizations created before `cutoff`, with their users and data. */
-export const deleteExpiredDemos = async (cutoff = new Date(Date.now() - DEMO_LIFETIME_MS)) => {
-  const expired = await prisma.demoOrganization.findMany({
-    where: { createdAt: { lt: cutoff } },
-    select: { organizationId: true },
+/**
+ * Deletes demo organizations older than 24 hours, with their users and data, and the oldest ones
+ * beyond the newest `keep`. The default leaves room for the one about to be created.
+ */
+export const deleteExpiredDemos = async (keep = MAX_DEMOS - 1) => {
+  const cutoff = new Date(Date.now() - DEMO_LIFETIME_MS);
+  const demos = await prisma.demoOrganization.findMany({
+    orderBy: { createdAt: "desc" },
+    select: { organizationId: true, createdAt: true },
   });
+  const expired = demos.filter((demo, index) => index >= keep || demo.createdAt < cutoff);
   if (expired.length === 0) return 0;
   const organizationIds = expired.map((demo) => demo.organizationId);
   // Demo users belong to their demo organization only.

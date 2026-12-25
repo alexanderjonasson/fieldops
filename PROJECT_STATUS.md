@@ -29,7 +29,7 @@ Where FieldOps stands right now. Update this file at the end of each sprint, and
 - **Design:** a redesign for heavy machinery service, with dark mode, a new landing page and screenshots in the README.
 - **Quality:**
   - security review with fixes ([docs/security.md](docs/security.md));
-  - security headers and rate limits (FO-055), verified in production;
+  - security headers and rate limits (FO-055);
   - accessibility pass with axe in CI;
   - Lighthouse on production, code splitting and an API timing script ([docs/performance.md](docs/performance.md));
   - seed data with 1 000 orders (FO-054, FO-056, FO-058, FO-060, FO-061);
