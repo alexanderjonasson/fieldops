@@ -74,6 +74,7 @@ curl -si -X POST https://<vercel-url>/api/v1/sign-up -H "Origin: https://<vercel
 
 ## Known limits
 
+- Neon's free database sleeps when idle too. The Deploy workflow tries up to three times if it does not answer (P1001). If all three fail, nothing is deployed: run the failed job again under Actions.
 - Render's free service sleeps after 15 minutes without traffic. The first request after that takes about a minute.
 - The API runs TypeScript through `tsx` instead of a compiled build, because `packages/shared` is TypeScript source (ADR-002). It costs a little startup time. A bundling step can replace it later.
 - Migrations run before the new API version starts, so a migration must work with the old code too (add columns first, remove them in a later release).

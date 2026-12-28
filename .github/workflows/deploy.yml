@@ -32,8 +32,18 @@ jobs:
           cache: npm
       - run: npm ci
       # Migrations run before the new code goes live, so they must be backwards compatible.
+      # Neon sleeps when idle and can take longer to wake than Prisma waits (P1001, after 5 s).
+      # Only that error is retried: a migration that fails must stop the deploy at once.
       - name: Apply migrations
-        run: npm run db:deploy -w @fieldops/api
+        shell: bash # with pipefail, so tee does not hide a failure
+        run: |
+          for attempt in 1 2 3; do
+            npm run db:deploy -w @fieldops/api 2>&1 | tee migrate.log && exit 0
+            grep -q P1001 migrate.log || exit 1
+            echo "Attempt $attempt: the database did not answer"
+            sleep 10
+          done
+          exit 1
         env:
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       - name: Trigger Render deploy
